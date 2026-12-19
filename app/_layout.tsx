@@ -1,11 +1,66 @@
 import '../global.css';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, AppState, Platform, View } from 'react-native';
 import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useAuth } from '@/lib/auth';
+
+function SessionNavigator() {
+  const session = useAuth((state) => state.session);
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: { queries: { staleTime: 10_000, retry: 1 }, mutations: { retry: false } },
+      }),
+  );
+
+  useEffect(
+    () => () => {
+      void queryClient.cancelQueries();
+      queryClient.clear();
+    },
+    [queryClient],
+  );
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={!!session}>
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
+        <Stack.Protected guard={!session}>
+          <Stack.Screen name="login" />
+        </Stack.Protected>
+      </Stack>
+    </QueryClientProvider>
+  );
+}
 
 export default function RootLayout() {
+  const { ready, hydrate, session } = useAuth();
+  useEffect(() => {
+    void hydrate();
+  }, [hydrate]);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const listener = AppState.addEventListener('change', (state) =>
+      focusManager.setFocused(state === 'active'),
+    );
+    return () => listener.remove();
+  }, []);
+
   return (
     <SafeAreaProvider>
-      <Stack screenOptions={{ headerShown: false }} />
+      <StatusBar style="dark" />
+      {ready ? (
+        <SessionNavigator key={session?.token ?? 'guest'} />
+      ) : (
+        <View className="flex-1 items-center justify-center bg-slate-50">
+          <ActivityIndicator size="large" color="#0284c7" />
+        </View>
+      )}
     </SafeAreaProvider>
   );
 }
