@@ -1,6 +1,6 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import type { Batch, Room, RoomReadings } from '@/lib/types';
+import type { Approval, Batch, Room, RoomReadings } from '@/lib/types';
 
 const PAGE_SIZE = 50;
 
@@ -20,6 +20,36 @@ export function useApiPages<T>(key: string, path: string, enabled = true) {
 }
 
 export const useBatches = () => useApiPages<Batch>('batches', '/api/batches?status=IN_STORAGE');
+
+export const useApprovals = () =>
+  useApiPages<Approval>('approvals', '/api/approvals?status=PENDING');
+
+export function useDecideApproval() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      decision,
+      reason,
+    }: {
+      id: string;
+      decision: 'approve' | 'reject';
+      reason?: string;
+    }) =>
+      api(`/api/approvals/${encodeURIComponent(id)}/${decision}`, {
+        method: 'POST',
+        body: JSON.stringify(decision === 'reject' ? { reason } : {}),
+      }),
+    onSuccess: async () => {
+      await Promise.all(
+        ['batches', 'activity', 'rooms', 'room-readings'].map((key) =>
+          client.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: ['approvals'] }),
+  });
+}
 
 export const useRooms = () =>
   useQuery({
