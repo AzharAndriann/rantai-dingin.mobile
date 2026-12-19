@@ -16,6 +16,7 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-secure-store',
+    'expo-font',
     'expo-splash-screen',
     'expo-status-bar',
     ['expo-notifications', { color: '#0ea5e9' }],

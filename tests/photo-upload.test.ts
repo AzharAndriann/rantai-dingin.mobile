@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { uploadBatchPhoto } from '../lib/photo-upload';
+import type { Fetcher } from '../lib/http';
 
 test('uploads to the signed URL without forwarding a bearer token', async () => {
   const calls: { url: unknown; init?: RequestInit }[] = [];
@@ -8,7 +9,7 @@ test('uploads to the signed URL without forwarding a bearer token', async () => 
     return init?.method === 'PUT'
       ? new Response(null, { status: 200 })
       : new Response(new Blob(['image-content'], { type: 'image/jpeg' }));
-  }) as typeof fetch;
+  }) as Fetcher;
   const key = await uploadBatchPhoto(
     { uri: 'file:///photo.jpg', mimeType: 'image/jpeg' },
     {

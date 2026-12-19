@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { ApiError, createApiClient } from '../lib/http';
+import { ApiError, createApiClient, type Fetcher } from '../lib/http';
 
 const defaults = {
   baseUrl: 'http://localhost:3000/',
@@ -17,7 +17,7 @@ describe('API transport', () => {
         target = url;
         headers = new Headers(init?.headers);
         return Response.json([{ id: 'room-1' }]);
-      }) as typeof fetch,
+      }) as Fetcher,
     });
     expect(await api('/api/rooms')).toEqual([{ id: 'room-1' }]);
     expect(target).toBe('http://localhost:3000/api/rooms');
@@ -33,7 +33,7 @@ describe('API transport', () => {
       fetcher: (async (_url, init) => {
         expect(new Headers(init?.headers).has('Authorization')).toBe(false);
         return Response.json({ token: 'new-session' });
-      }) as typeof fetch,
+      }) as Fetcher,
     });
     await api('/api/auth/login', { authenticated: false, method: 'POST', body: '{}' });
   });
@@ -45,8 +45,7 @@ describe('API transport', () => {
       onUnauthorized: (token) => {
         expired = token;
       },
-      fetcher: (async () =>
-        Response.json({ error: 'Sesi berakhir' }, { status: 401 })) as typeof fetch,
+      fetcher: (async () => Response.json({ error: 'Sesi berakhir' }, { status: 401 })) as Fetcher,
     });
     await expect(api('/api/rooms')).rejects.toThrow('Sesi berakhir');
     expect(expired).toBe('test-session');
@@ -55,12 +54,12 @@ describe('API transport', () => {
   test('handles empty success and non-JSON error responses', async () => {
     const empty = createApiClient({
       ...defaults,
-      fetcher: (async () => new Response(null, { status: 204 })) as typeof fetch,
+      fetcher: (async () => new Response(null, { status: 204 })) as Fetcher,
     });
     expect(await empty('/api/auth/device-token')).toBeUndefined();
     const failure = createApiClient({
       ...defaults,
-      fetcher: (async () => new Response('Bad gateway', { status: 502 })) as typeof fetch,
+      fetcher: (async () => new Response('Bad gateway', { status: 502 })) as Fetcher,
     });
     await expect(failure('/api/rooms')).rejects.toBeInstanceOf(ApiError);
     await expect(failure('/api/rooms')).rejects.toThrow('HTTP 502');
@@ -78,7 +77,7 @@ describe('API transport', () => {
       fetcher: ((_url, init) =>
         new Promise((_resolve, reject) => {
           init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
-        })) as typeof fetch,
+        })) as Fetcher,
     });
     await expect(api('/api/rooms')).rejects.toThrow('Server terlalu lama merespons');
   });

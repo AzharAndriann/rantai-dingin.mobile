@@ -8,12 +8,13 @@ export class ApiError extends Error {
   }
 }
 
+export type Fetcher = (...args: Parameters<typeof fetch>) => ReturnType<typeof fetch>;
 type ApiOptions = RequestInit & { authenticated?: boolean; timeoutMs?: number };
 type Dependencies = {
   baseUrl: string | undefined;
   getToken: () => Promise<string | null>;
   onUnauthorized: (token: string) => void;
-  fetcher?: typeof fetch;
+  fetcher?: Fetcher;
   timeoutMs?: number;
 };
 

@@ -1,4 +1,5 @@
 import type { ImagePickerAsset } from 'expo-image-picker';
+import type { Fetcher } from './http';
 
 export type PhotoAsset = Pick<ImagePickerAsset, 'uri' | 'mimeType' | 'fileSize'>;
 export type PhotoMime = 'image/jpeg' | 'image/png' | 'image/webp';
@@ -11,7 +12,7 @@ export async function uploadBatchPhoto(
     fetcher = fetch,
   }: {
     requestUpload: (mime: PhotoMime) => Promise<{ key: string; upload_url: string }>;
-    fetcher?: typeof fetch;
+    fetcher?: Fetcher;
   },
 ): Promise<string> {
   const mime =
