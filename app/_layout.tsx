@@ -29,6 +29,10 @@ function SessionNavigator() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="(app)" />
+          <Stack.Screen
+            name="room/[id]"
+            options={{ headerShown: true, title: 'Riwayat Suhu', headerBackTitle: 'Ruang' }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="login" />
