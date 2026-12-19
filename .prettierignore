@@ -1,0 +1,7 @@
+node_modules
+.expo
+dist
+bun.lock
+setup-doc.md
+android
+ios

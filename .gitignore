@@ -1,0 +1,27 @@
+setup-doc.md
+
+# Dependencies and generated output
+node_modules/
+.expo/
+dist/
+web-build/
+android/
+ios/
+coverage/
+*.tsbuildinfo
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+google-services.json
+GoogleService-Info.plist
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+
+# Editor and OS files
+.DS_Store
+*.log

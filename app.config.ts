@@ -1,0 +1,40 @@
+import { existsSync } from 'node:fs';
+import type { ExpoConfig } from 'expo/config';
+
+const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
+const development = !['preview', 'production'].includes(process.env.EAS_BUILD_PROFILE ?? '');
+
+const config: ExpoConfig = {
+  name: 'SegarLaut',
+  slug: 'segarlaut',
+  version: '0.1.0',
+  scheme: 'segarlaut',
+  orientation: 'portrait',
+  userInterfaceStyle: 'light',
+  platforms: ['android', 'ios'],
+  plugins: [
+    'expo-router',
+    'expo-secure-store',
+    'expo-splash-screen',
+    'expo-status-bar',
+    ['expo-notifications', { color: '#0ea5e9' }],
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'Izinkan SegarLaut memilih foto batch ikan.',
+        cameraPermission: 'Izinkan SegarLaut memotret batch ikan.',
+        microphonePermission: false,
+      },
+    ],
+    ['expo-build-properties', { android: { usesCleartextTraffic: development } }],
+  ],
+  android: {
+    package: 'id.segarlaut.app',
+    ...(existsSync(googleServicesFile) ? { googleServicesFile } : {}),
+  },
+  ios: { bundleIdentifier: 'id.segarlaut.app' },
+  extra: projectId ? { eas: { projectId } } : {},
+};
+
+export default config;
