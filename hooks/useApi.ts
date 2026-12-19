@@ -1,8 +1,11 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import type { Approval, Batch, Room, RoomReadings } from '@/lib/types';
+import type { Activity, Approval, Batch, Room, RoomReadings } from '@/lib/types';
 
 const PAGE_SIZE = 50;
+
+export const useActivity = (enabled: boolean) =>
+  useApiPages<Activity>('activity', '/api/activity', enabled);
 
 export function useApiPages<T>(key: string, path: string, enabled = true) {
   return useInfiniteQuery({

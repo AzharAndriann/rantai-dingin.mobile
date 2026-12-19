@@ -22,6 +22,7 @@ export default function AppLayout() {
       <Tabs.Screen name="index" options={tab('Ruang', 'thermometer-outline')} />
       <Tabs.Screen name="batch" options={tab('Batch', 'fish-outline')} />
       <Tabs.Screen name="persetujuan" options={tab('Persetujuan', 'checkmark-done-outline')} />
+      <Tabs.Screen name="aktivitas" options={tab('Aktivitas', 'list-outline')} />
     </Tabs>
   );
 }
