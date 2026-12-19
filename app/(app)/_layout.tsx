@@ -1,0 +1,25 @@
+import type { ComponentProps } from 'react';
+import { Tabs } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+
+const tab = (title: string, icon: ComponentProps<typeof Ionicons>['name']) => ({
+  title,
+  tabBarIcon: ({ color, size }: { color: string; size: number }) => (
+    <Ionicons name={icon} color={color} size={size} />
+  ),
+});
+
+export default function AppLayout() {
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: '#0284c7',
+        tabBarLabelStyle: { fontSize: 10 },
+      }}
+    >
+      <Tabs.Screen name="index" options={tab('Ruang', 'thermometer-outline')} />
+      <Tabs.Screen name="batch" options={tab('Batch', 'fish-outline')} />
+    </Tabs>
+  );
+}
