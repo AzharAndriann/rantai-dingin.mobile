@@ -1,8 +1,60 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import type { Activity, Approval, Batch, ChatMessage, Room, RoomReadings } from '@/lib/types';
+import type {
+  Activity,
+  Approval,
+  Batch,
+  ChatMessage,
+  CreateBatchInput,
+  Room,
+  RoomReadings,
+  Species,
+} from '@/lib/types';
+import { uploadBatchPhoto, type PhotoAsset } from '@/lib/photo-upload';
 
 const PAGE_SIZE = 50;
+
+export const useSpecies = () =>
+  useQuery({
+    queryKey: ['species'],
+    queryFn: ({ signal }) => api<Species[]>('/api/batches/species', { signal }),
+    staleTime: 300_000,
+  });
+
+export const useBatchPhoto = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ['batch-photo', id],
+    queryFn: ({ signal }) =>
+      api<{ photo_url: string }>(`/api/batches/${encodeURIComponent(id)}/photo`, { signal }),
+    enabled,
+    staleTime: 240_000,
+  });
+
+export function useCreateBatch() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ photo, ...input }: CreateBatchInput & { photo?: PhotoAsset }) => {
+      const photo_key = photo
+        ? await uploadBatchPhoto(photo, {
+            requestUpload: (mime) =>
+              api('/api/batches/photo-upload', {
+                method: 'POST',
+                body: JSON.stringify({ mime_type: mime }),
+              }),
+          })
+        : undefined;
+      return api<Batch>('/api/batches', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, photo_key }),
+      });
+    },
+    onSuccess: async () => {
+      await Promise.all(
+        ['batches', 'activity'].map((key) => client.invalidateQueries({ queryKey: [key] })),
+      );
+    },
+  });
+}
 
 export const useChat = (enabled: boolean) => useApiPages<ChatMessage>('chat', '/api/chat', enabled);
 

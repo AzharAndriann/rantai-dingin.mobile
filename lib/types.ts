@@ -38,6 +38,15 @@ export interface Batch {
   room: Room;
 }
 
+export interface CreateBatchInput {
+  code: string;
+  species_id: string;
+  room_id: string;
+  fisherman_name: string;
+  weight_kg: number;
+  photo_key?: string;
+}
+
 export interface Approval {
   id: string;
   tool_name: string;

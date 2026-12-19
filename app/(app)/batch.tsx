@@ -1,4 +1,5 @@
-import { FlatList, RefreshControl, Text } from 'react-native';
+import { FlatList, Pressable, RefreshControl, Text } from 'react-native';
+import { router } from 'expo-router';
 import { Screen } from '@/components/Screen';
 import { BatchCard } from '@/components/BatchCard';
 import { QueryFeedback } from '@/components/QueryFeedback';
@@ -9,7 +10,19 @@ export default function Batches() {
   const query = useBatches();
   const batches = query.data?.pages.flat() ?? [];
   return (
-    <Screen title="Batch Ikan">
+    <Screen
+      title="Batch Ikan"
+      action={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Tambah batch ikan"
+          className="rounded-xl bg-sky-600 px-3 py-3"
+          onPress={() => router.push('/batch/new')}
+        >
+          <Text className="font-semibold text-white">+ Batch</Text>
+        </Pressable>
+      }
+    >
       <FlatList
         data={batches}
         keyExtractor={(batch) => batch.id}

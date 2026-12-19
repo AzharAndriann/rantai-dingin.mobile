@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 import { cn } from '@/lib/cn';
 import type { Batch } from '@/lib/types';
+import { BatchPhoto } from './BatchPhoto';
 
 const confidenceLabels = { HIGH: 'Tinggi', MEDIUM: 'Sedang', LOW: 'Rendah' };
 
@@ -40,6 +41,7 @@ export function BatchCard({ batch }: { batch: Batch }) {
       <Text className="mt-4 text-xs text-slate-500">
         Keyakinan estimasi: {confidenceLabels[batch.confidence]} · Nelayan: {batch.fisherman_name}
       </Text>
+      {batch.photo_url && <BatchPhoto id={batch.id} />}
     </View>
   );
 }
