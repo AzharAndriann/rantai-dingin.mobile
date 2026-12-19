@@ -1,10 +1,11 @@
 import type { ComponentProps } from 'react';
+import type { ColorValue } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 const tab = (title: string, icon: ComponentProps<typeof Ionicons>['name']) => ({
   title,
-  tabBarIcon: ({ color, size }: { color: string; size: number }) => (
+  tabBarIcon: ({ color, size }: { color: ColorValue; size: number }) => (
     <Ionicons name={icon} color={color} size={size} />
   ),
 });
