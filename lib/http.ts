@@ -8,7 +8,7 @@ export class ApiError extends Error {
   }
 }
 
-type ApiOptions = RequestInit & { authenticated?: boolean };
+type ApiOptions = RequestInit & { authenticated?: boolean; timeoutMs?: number };
 type Dependencies = {
   baseUrl: string | undefined;
   getToken: () => Promise<string | null>;
@@ -30,7 +30,7 @@ export function createApiClient({
         'Isi EXPO_PUBLIC_API_URL dengan alamat backend di .env, lalu mulai ulang Expo.',
       );
     }
-    const { authenticated = true, ...init } = options;
+    const { authenticated = true, timeoutMs: requestTimeout = timeoutMs, ...init } = options;
     const token = authenticated ? await getToken() : null;
     const headers = new Headers(init.headers);
     headers.set('Accept', 'application/json');
@@ -41,7 +41,7 @@ export function createApiClient({
     const abort = () => controller.abort();
     if (init.signal?.aborted) abort();
     init.signal?.addEventListener('abort', abort);
-    const timeout = setTimeout(abort, timeoutMs);
+    const timeout = setTimeout(abort, requestTimeout);
     try {
       const response = await fetcher(`${baseUrl.replace(/\/+$/, '')}${path}`, {
         ...init,

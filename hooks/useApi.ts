@@ -1,8 +1,29 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import type { Activity, Approval, Batch, Room, RoomReadings } from '@/lib/types';
+import type { Activity, Approval, Batch, ChatMessage, Room, RoomReadings } from '@/lib/types';
 
 const PAGE_SIZE = 50;
+
+export const useChat = (enabled: boolean) => useApiPages<ChatMessage>('chat', '/api/chat', enabled);
+
+export function useSendChat() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (message: string) =>
+      api<{ summary: string }>('/api/chat', {
+        method: 'POST',
+        timeoutMs: 180_000,
+        body: JSON.stringify({ message }),
+      }),
+    onSettled: async () => {
+      await Promise.all(
+        ['chat', 'approvals', 'batches', 'rooms', 'activity'].map((key) =>
+          client.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
+    },
+  });
+}
 
 export const useActivity = (enabled: boolean) =>
   useApiPages<Activity>('activity', '/api/activity', enabled);
