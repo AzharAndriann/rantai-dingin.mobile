@@ -43,7 +43,7 @@ export const useAuth = create<AuthState>((set) => ({
   },
 }));
 
-setUnauthorizedHandler((token) => {
+export function expireSession(token: string) {
   if (useAuth.getState().session?.token !== token) return;
   useAuth.setState({ session: null, error: 'Sesi telah berakhir. Silakan masuk kembali.' });
   void sessionStore.clear().catch(() => {
@@ -51,4 +51,6 @@ setUnauthorizedHandler((token) => {
       error: 'Sesi berakhir. Penyimpanan sesi gagal dibersihkan; silakan masuk kembali.',
     });
   });
-});
+}
+
+setUnauthorizedHandler(expireSession);

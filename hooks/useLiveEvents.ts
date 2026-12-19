@@ -1,0 +1,80 @@
+import { useEffect } from 'react';
+import { AppState } from 'react-native';
+import EventSource from 'react-native-sse';
+import { useQueryClient } from '@tanstack/react-query';
+import { API_URL } from '@/lib/api';
+import { expireSession, useAuth } from '@/lib/auth';
+
+const eventKeys = {
+  temperature: ['rooms', 'room-readings', 'batches'],
+  notification: ['approvals', 'batches', 'activity'],
+  'batch.created': ['batches', 'activity'],
+  'approval.created': ['approvals', 'activity'],
+  'approval.executed': ['approvals', 'batches', 'rooms', 'activity'],
+  'approval.failed': ['approvals', 'activity'],
+  'approval.rejected': ['approvals', 'activity'],
+  'agent.finished': ['chat', 'approvals', 'batches', 'rooms', 'activity'],
+  'agent.failed': ['chat', 'activity'],
+} as const;
+type LiveEvent = keyof typeof eventKeys;
+
+export function useLiveEvents() {
+  const client = useQueryClient();
+  const token = useAuth((state) => state.session?.token);
+
+  useEffect(() => {
+    if (!token || !API_URL) return;
+    let source: EventSource<LiveEvent> | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+    let disposed = false;
+
+    const stop = () => {
+      clearTimeout(reconnectTimer);
+      source?.removeAllEventListeners();
+      source?.close();
+      source = null;
+    };
+
+    function connect() {
+      if (disposed || source || (AppState.currentState && AppState.currentState !== 'active'))
+        return;
+      const connection = new EventSource<LiveEvent>(`${API_URL}/api/events`, {
+        headers: { Authorization: `Bearer ${token}` },
+        pollingInterval: 5_000,
+        lineEndingCharacter: '\n',
+      });
+      source = connection;
+      connection.addEventListener('open', () => {
+        void client.invalidateQueries();
+      });
+      for (const event of Object.keys(eventKeys) as LiveEvent[]) {
+        connection.addEventListener(event, () => {
+          for (const key of eventKeys[event]) void client.invalidateQueries({ queryKey: [key] });
+        });
+      }
+      connection.addEventListener('error', (event) => {
+        // Wait until the library finishes handling the XHR before closing its retry timer.
+        void Promise.resolve().then(() => {
+          if (disposed || source !== connection) return;
+          stop();
+          if (event.type === 'error' && event.xhrStatus === 401) {
+            expireSession(token!);
+          } else {
+            reconnectTimer = setTimeout(connect, 5_000);
+          }
+        });
+      });
+    }
+
+    connect();
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') connect();
+      else stop();
+    });
+    return () => {
+      disposed = true;
+      listener.remove();
+      stop();
+    };
+  }, [token, client]);
+}

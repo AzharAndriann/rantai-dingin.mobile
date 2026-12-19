@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useLiveEvents } from '@/hooks/useLiveEvents';
 
 const tab = (title: string, icon: ComponentProps<typeof Ionicons>['name']) => ({
   title,
@@ -11,6 +12,7 @@ const tab = (title: string, icon: ComponentProps<typeof Ionicons>['name']) => ({
 });
 
 export default function AppLayout() {
+  useLiveEvents();
   return (
     <Tabs
       screenOptions={{
