@@ -8,7 +8,11 @@ import { usePushSetup } from '@/hooks/usePushSetup';
 const tab = (title: string, icon: ComponentProps<typeof Ionicons>['name']) => ({
   title,
   tabBarIcon: ({ color, size }: { color: ColorValue; size: number }) => (
-    <Ionicons name={icon} color={color} size={size} />
+    <Ionicons
+      name={icon}
+      color={typeof color === 'number' ? '#0284c7' : (color ?? '#0284c7')}
+      size={size}
+    />
   ),
 });
 

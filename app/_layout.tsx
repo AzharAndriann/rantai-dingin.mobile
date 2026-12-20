@@ -26,8 +26,8 @@ function SessionNavigator() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={!!session}>
+      <Stack screenOptions={{ headerShown: false, headerTransparent: false }}>
+        <Stack.Protected guard={!!session} redirectTo="login">
           <Stack.Screen name="(app)" />
           <Stack.Screen
             name="batch/new"
@@ -38,7 +38,7 @@ function SessionNavigator() {
             options={{ headerShown: true, title: 'Riwayat Suhu', headerBackTitle: 'Ruang' }}
           />
         </Stack.Protected>
-        <Stack.Protected guard={!session}>
+        <Stack.Protected guard={!session} redirectTo="(app)">
           <Stack.Screen name="login" />
         </Stack.Protected>
       </Stack>

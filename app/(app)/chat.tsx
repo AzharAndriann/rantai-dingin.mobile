@@ -87,7 +87,7 @@ export default function Chat() {
                   <ActivityIndicator color="#0284c7" />
                   <Text className="text-slate-500">Agen sedang menyiapkan balasan…</Text>
                 </View>
-              ) : null
+              ) : undefined
             }
             ListEmptyComponent={
               <QueryFeedback

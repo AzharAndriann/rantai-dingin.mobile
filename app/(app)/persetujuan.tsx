@@ -27,7 +27,7 @@ export default function Approvals() {
         ListHeaderComponent={
           query.error && approvals.length ? (
             <Text className="mb-3 text-red-600">Pembaruan gagal: {query.error.message}</Text>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
           <QueryFeedback

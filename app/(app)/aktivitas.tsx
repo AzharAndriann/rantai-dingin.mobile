@@ -39,7 +39,7 @@ export default function Activities() {
           ListHeaderComponent={
             query.error && activities.length ? (
               <Text className="mb-3 text-red-600">Pembaruan gagal: {query.error.message}</Text>
-            ) : null
+            ) : undefined
           }
           ListEmptyComponent={
             <QueryFeedback
