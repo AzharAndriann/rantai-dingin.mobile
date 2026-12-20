@@ -34,13 +34,14 @@ atau di-seed pada backend; aplikasi tidak menyimpan kredensial demo.
 Untuk membuka proyek dengan **Expo Go yang mendukung SDK 58**:
 
 ```sh
-bun run start:go --clear
+bun run start --clear
 ```
 
 Scan QR dari Expo Go dan hubungkan HP serta komputer ke Wi-Fi yang sama. Gunakan IP LAN komputer
 untuk backend pada HP fisik. Perintah ini tidak memerlukan build Android/iOS lokal. Jika versi Expo Go
 tidak cocok, pilih versi yang sesuai di [halaman Expo Go](https://expo.dev/go?sdkVersion=58).
 Push tetap nonaktif saat berjalan di Expo Go.
+`bun run start:go --clear` juga tersedia sebagai alias yang secara eksplisit memilih Expo Go.
 
 Jika menggunakan development build, buat dan pasang build lokal terlebih dahulu:
 
@@ -54,7 +55,7 @@ Development build dari SDK 57 harus dibuat ulang setelah upgrade ini. Setelah de
 SDK 58 terpasang, jalankan Metro untuk penggunaan harian:
 
 ```sh
-bun run start --clear
+bun run start:dev --clear
 ```
 
 Mulai ulang Metro setelah mengubah `.env` atau konfigurasi NativeWind. Expo Go bukan jalur pengujian
@@ -62,6 +63,28 @@ push Android; gunakan development build pada HP fisik.
 
 Upgrade mengikuti [panduan Expo SDK 58](https://expo.dev/blog/how-to-upgrade-to-sdk-58) dan
 [migrasi Expo Router](https://docs.expo.dev/router/migrate/sdk-57-to-58/).
+
+## Jika anggota tim masih mendapat error Expo Go
+
+Hentikan Metro lama dengan `Ctrl+C` di setiap terminal yang menjalankannya. Dari folder proyek yang
+benar, ambil commit terbaru lalu pasang ulang dependency sesuai lockfile:
+
+```sh
+git pull --ff-only origin main
+bun install --frozen-lockfile
+bun run start:go --clear --port 8082
+```
+
+Port 8082 membantu menghindari server lama di port 8081. Scan **QR yang baru**; jangan membuka entri
+lama dari riwayat Expo Go. HP dan komputer harus berada pada Wi-Fi yang sama.
+
+- URL `exp+segarlaut://...` ditujukan untuk development build. Untuk Expo Go, terminal harus
+  menampilkan **Using Expo Go** dan alamat Metro `exp://...`.
+- Pesan bahwa proyek menggunakan **SDK 57** berarti manifest yang diterima masih berasal dari
+  instalasi/server lama. Setelah pull dan install, cek `bun -p "require('expo/package.json').version"`;
+  lockfile saat ini memasang **58.1.4**. Jalankan ulang Metro dari folder tersebut.
+
+`bun run start` kini selalu memilih Expo Go. Development build menggunakan `bun run start:dev`.
 
 ## Fitur
 
