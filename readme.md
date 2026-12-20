@@ -4,13 +4,15 @@ Aplikasi Android dan iOS untuk pengawasan rantai dingin koperasi nelayan. Implem
 `setup-doc.md` lokal dan kontrak API backend `../rantai-dingin.be`. Dokumentasi setup lokal tetap
 diabaikan Git sesuai konfigurasi awal repositori.
 
-Stack: Expo SDK 57, React Native, TypeScript, Expo Router, NativeWind **4.2.7** dengan Tailwind **3.4**,
+Stack: Expo SDK **58** (Expo **58.1.4**, React Native **0.88.2**), TypeScript, Expo Router,
+NativeWind **4.2.7** dengan Tailwind **3.4**,
 TanStack Query, Zustand, dan Bun. Konfigurasi Expo ada di `app.config.ts`.
 
 ## Menjalankan proyek
 
-Gunakan Bun dan Node.js LTS. Android lokal memerlukan Android Studio/Android SDK; iOS simulator
-memerlukan macOS dan Xcode yang kompatibel dengan SDK 57.
+Gunakan Bun dan Node.js **22.13+**, **24.3+**, atau **26+** pada jalur rilis genap. Android lokal
+memerlukan Android Studio/Android SDK; iOS simulator memerlukan macOS dan Xcode yang kompatibel
+dengan SDK 58.
 
 ```sh
 bun install --frozen-lockfile
@@ -29,7 +31,18 @@ Backend harus aktif dan dapat dijangkau perangkat. Untuk HP fisik, gunakan jarin
 pastikan server menerima koneksi dari jaringan tersebut. Masuk menggunakan akun yang telah dibuat
 atau di-seed pada backend; aplikasi tidak menyimpan kredensial demo.
 
-Buat dan pasang development build lokal terlebih dahulu:
+Untuk membuka proyek dengan **Expo Go yang mendukung SDK 58**:
+
+```sh
+bun run start:go --clear
+```
+
+Scan QR dari Expo Go dan hubungkan HP serta komputer ke Wi-Fi yang sama. Gunakan IP LAN komputer
+untuk backend pada HP fisik. Perintah ini tidak memerlukan build Android/iOS lokal. Jika versi Expo Go
+tidak cocok, pilih versi yang sesuai di [halaman Expo Go](https://expo.dev/go?sdkVersion=58).
+Push tetap nonaktif saat berjalan di Expo Go.
+
+Jika menggunakan development build, buat dan pasang build lokal terlebih dahulu:
 
 ```sh
 bun run android
@@ -37,7 +50,8 @@ bun run android
 bun run ios
 ```
 
-Setelah development build terpasang, jalankan Metro untuk penggunaan harian:
+Development build dari SDK 57 harus dibuat ulang setelah upgrade ini. Setelah development build
+SDK 58 terpasang, jalankan Metro untuk penggunaan harian:
 
 ```sh
 bun run start --clear
@@ -45,6 +59,9 @@ bun run start --clear
 
 Mulai ulang Metro setelah mengubah `.env` atau konfigurasi NativeWind. Expo Go bukan jalur pengujian
 push Android; gunakan development build pada HP fisik.
+
+Upgrade mengikuti [panduan Expo SDK 58](https://expo.dev/blog/how-to-upgrade-to-sdk-58) dan
+[migrasi Expo Router](https://docs.expo.dev/router/migrate/sdk-57-to-58/).
 
 ## Fitur
 
