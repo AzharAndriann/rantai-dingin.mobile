@@ -6,6 +6,16 @@ export interface Session {
   user: { id: string; name: string; role: Role; coop_id: string };
 }
 
+export interface Profile {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  coop_id: string;
+  created_at: string;
+  cooperative: { id: string; name: string };
+}
+
 export interface TemperatureReading {
   id: string;
   temp_c: number;
