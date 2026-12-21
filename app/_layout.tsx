@@ -37,6 +37,10 @@ function SessionNavigator() {
             name="room/[id]"
             options={{ headerShown: true, title: 'Riwayat Suhu', headerBackTitle: 'Ruang' }}
           />
+          <Stack.Screen
+            name="ubah-password"
+            options={{ headerShown: true, title: 'Ubah Password', headerBackTitle: 'Profil' }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={!session} redirectTo="(app)">
           <Stack.Screen name="login" />
