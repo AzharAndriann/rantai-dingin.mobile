@@ -4,6 +4,7 @@ import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useLiveEvents } from '@/hooks/useLiveEvents';
 import { usePushSetup } from '@/hooks/usePushSetup';
+import { useAuth } from '@/lib/auth';
 
 const tab = (title: string, icon: ComponentProps<typeof Ionicons>['name']) => ({
   title,
@@ -17,6 +18,7 @@ const tab = (title: string, icon: ComponentProps<typeof Ionicons>['name']) => ({
 });
 
 export default function AppLayout() {
+  const manager = useAuth((state) => state.session?.user.role === 'MANAGER');
   useLiveEvents();
   usePushSetup();
   return (
@@ -27,8 +29,20 @@ export default function AppLayout() {
         tabBarLabelStyle: { fontSize: 10 },
       }}
     >
-      <Tabs.Screen name="index" options={tab('Ruang', 'thermometer-outline')} />
+      <Tabs.Screen
+        name="index"
+        options={tab(`${manager ? 'Manager' : 'User'}`, 'thermometer-outline')}
+      />
       <Tabs.Screen name="batch" options={tab('Batch', 'fish-outline')} />
+      {/* {manager && (
+        <Tabs.Screen name="(manager)/buyer" options={tab('Buyers', 'person-outline')} />
+      )} */}
+      <Tabs.Screen
+        name="(manager)/buyer"
+        options={{
+          href: null,
+        }}
+      />
       <Tabs.Screen name="persetujuan" options={tab('Persetujuan', 'checkmark-done-outline')} />
       <Tabs.Screen name="aktivitas" options={tab('Aktivitas', 'list-outline')} />
       <Tabs.Screen name="chat" options={tab('Chat', 'chatbubbles-outline')} />
