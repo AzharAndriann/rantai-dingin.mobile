@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
+import { useProfile } from '@/hooks/useApi';
 
 const BATAS = 4;
 const TINGGI_GRAFIK = 200;
@@ -76,7 +77,7 @@ const DAFTAR_LOG: Log[] = [
     waktu: '12:00 WIB',
     ruang: 'Ruang 2',
     suhu: 4.3,
-    sumber: 'Manual (Mas Rudi)',
+    sumber: 'Manual',
     status: 'Suhu tinggi',
     catatan: 'Pengecekan pasca bongkar muat tongkol',
   },
@@ -223,6 +224,8 @@ const GAYA_BADGE_LOG = {
 
 export default function SuhuStaff() {
   const [rentang, setRentang] = useState<Rentang>('24 jam');
+  const { data: profil } = useProfile();
+    const petugas = profil?.name ?? 'Staf';
 
   const tanggal = new Date().toLocaleDateString('id-ID', {
     weekday: 'long',
@@ -305,7 +308,9 @@ export default function SuhuStaff() {
                   <Text className={warnaSuhu}>{fmt(l.suhu)} °C</Text>
                 </View>
                 <View className="mt-1 flex-row items-center justify-between">
-                  <Text className="text-xs text-gray-500">{l.sumber}</Text>
+                  <Text className="text-xs text-gray-500">
+                    {l.sumber === 'Manual' ? 'Manual (' + petugas + ')' : l.sumber}
+                    </Text>
                   <View className={gaya.kotak}>
                     <Text className={gaya.teks}>{l.status}</Text>
                   </View>

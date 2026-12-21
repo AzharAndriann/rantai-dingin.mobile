@@ -6,6 +6,7 @@ import type {
   Batch,
   ChatMessage,
   CreateBatchInput,
+  Profile,
   Room,
   RoomReadings,
   Species,
@@ -141,4 +142,12 @@ export const useRoomReadings = (id: string, enabled: boolean) =>
       api<RoomReadings>(`/api/rooms/${encodeURIComponent(id)}/readings?take=2000`, { signal }),
     enabled: !!id && enabled,
     refetchInterval: 30_000,
+  });
+
+export const useProfile = () =>
+  useQuery({
+    queryKey: ['profile'],
+    queryFn: async ({ signal }) =>
+      (await api<{ user: Profile }>('/api/auth/me', { signal })).user,
+    staleTime: 60_000,
   });
