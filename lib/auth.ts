@@ -2,20 +2,23 @@ import { create } from 'zustand';
 import { api, setUnauthorizedHandler } from './api';
 import { isSession, sessionStore } from './session';
 import type { Session } from './types';
+import { unregisterAndroidPushDevice } from './push-device';
 
 interface AuthState {
   session: Session | null;
   ready: boolean;
   error: string | null;
+  loggingOut: boolean;
   hydrate: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
-export const useAuth = create<AuthState>((set) => ({
+export const useAuth = create<AuthState>((set, get) => ({
   session: null,
   ready: false,
   error: null,
+  loggingOut: false,
   hydrate: async () => {
     try {
       set({ session: await sessionStore.get(), ready: true });
@@ -38,8 +41,16 @@ export const useAuth = create<AuthState>((set) => ({
     set({ session, error: null });
   },
   logout: async () => {
-    await sessionStore.clear();
-    set({ session: null, error: null });
+    if (get().loggingOut) return;
+    const session = get().session;
+    set({ loggingOut: true });
+    try {
+      if (session) await unregisterAndroidPushDevice(session);
+      await sessionStore.clear();
+      set({ session: null, error: null });
+    } finally {
+      set({ loggingOut: false });
+    }
   },
 }));
 

@@ -1,99 +1,158 @@
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Device from 'expo-device';
 import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import type { EventSubscription } from 'expo-notifications';
-import { api } from '@/lib/api';
+import type { DevicePushToken, EventSubscription, NotificationResponse } from 'expo-notifications';
+import { registerAndroidPushDevice, unregisterAndroidPushDevice } from '@/lib/push-device';
 import { useAuth } from '@/lib/auth';
 
 export function usePushSetup() {
-  const token = useAuth((state) => state.session?.token);
+  const session = useAuth((state) => state.session);
+  const loggingOut = useAuth((state) => state.loggingOut);
   const client = useQueryClient();
 
   useEffect(() => {
     if (
-      !token ||
+      !session ||
+      loggingOut ||
       process.env.EXPO_PUBLIC_PUSH_ENABLED !== 'true' ||
       !Device.isDevice ||
-      Platform.OS === 'web' ||
+      Platform.OS !== 'android' ||
       Constants.executionEnvironment === ExecutionEnvironment.StoreClient
     )
       return;
-    const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
-    if (!projectId) return;
 
+    const activeSession = session;
     let cancelled = false;
+    let refreshing = false;
     const subscriptions: EventSubscription[] = [];
-    const isCurrentSession = () => !cancelled && useAuth.getState().session?.token === token;
+    let appStateSubscription: ReturnType<typeof AppState.addEventListener> | undefined;
+    const isCurrentSession = () =>
+      !cancelled &&
+      !useAuth.getState().loggingOut &&
+      useAuth.getState().session?.token === activeSession.token;
 
     async function setup() {
       const notifications = await import('expo-notifications');
       if (!isCurrentSession()) return;
       notifications.setNotificationHandler({
-        handleNotification: async () => ({
-          shouldShowBanner: true,
-          shouldShowList: true,
-          shouldPlaySound: true,
-          shouldSetBadge: false,
-        }),
+        handleNotification: async (notification) => {
+          const data = notification.request.content.data ?? {};
+          const matchesCooperative =
+            typeof data.coop_id !== 'string' || data.coop_id === activeSession.user.coop_id;
+          const show = isCurrentSession() && matchesCooperative;
+          return {
+            shouldShowBanner: show,
+            shouldShowList: show,
+            shouldPlaySound: show,
+            shouldSetBadge: false,
+          };
+        },
       });
       const refresh = () => {
-        void client.invalidateQueries({ queryKey: ['approvals'] });
-      };
-      const openApprovals = () => {
         if (!isCurrentSession()) return;
-        refresh();
-        router.push('/(app)/persetujuan');
-        void notifications.clearLastNotificationResponseAsync();
+        for (const key of [
+          'rooms',
+          'room-readings',
+          'batches',
+          'approvals',
+          'activity',
+          'notifications',
+        ])
+          void client.invalidateQueries({ queryKey: [key] });
       };
-      subscriptions.push(notifications.addNotificationResponseReceivedListener(openApprovals));
+      const openNotification = (response: NotificationResponse) => {
+        if (!isCurrentSession()) return;
+        const data = response.notification.request.content.data ?? {};
+        if (typeof data.coop_id === 'string' && data.coop_id !== activeSession.user.coop_id) {
+          void notifications.clearLastNotificationResponseAsync().catch(() => undefined);
+          return;
+        }
+        refresh();
+        if (
+          data.type === 'temperature_alert' &&
+          activeSession.user.role === 'MANAGER' &&
+          typeof data.room_id === 'string' &&
+          /^[a-zA-Z0-9_-]{1,128}$/.test(data.room_id)
+        ) {
+          router.push({ pathname: '/room/[id]', params: { id: data.room_id } });
+        } else if (data.type === 'temperature_alert' || activeSession.user.role === 'STAFF') {
+          router.push('/(app)');
+        } else {
+          router.push('/(app)/persetujuan');
+        }
+        void notifications.clearLastNotificationResponseAsync().catch(() => undefined);
+      };
+      subscriptions.push(notifications.addNotificationResponseReceivedListener(openNotification));
       subscriptions.push(notifications.addNotificationReceivedListener(refresh));
       const last = await notifications.getLastNotificationResponseAsync();
-      if (last && isCurrentSession()) openApprovals();
-
-      if (Platform.OS === 'android')
-        await notifications.setNotificationChannelAsync('default', {
-          name: 'Peringatan SegarLaut',
-          importance: notifications.AndroidImportance.MAX,
-          vibrationPattern: [0, 250, 250, 250],
-        });
+      if (last && isCurrentSession()) openNotification(last);
       if (!isCurrentSession()) return;
-      const existing = await notifications.getPermissionsAsync();
-      const permission = existing.granted
-        ? existing
-        : await notifications.requestPermissionsAsync();
-      if (!permission.granted || !isCurrentSession()) return;
 
-      const register = async () => {
-        const result = await notifications.getExpoPushTokenAsync({ projectId });
-        if (!isCurrentSession()) return;
-        await api('/api/auth/device-token', {
-          method: 'POST',
-          body: JSON.stringify({ token: result.data }),
-        });
+      await notifications.setNotificationChannelAsync('default', {
+        name: 'Peringatan SegarLaut',
+        importance: notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+      });
+      if (!isCurrentSession()) return;
+      const registerNativeToken = async (native: DevicePushToken) => {
+        if (native.type !== 'android' || typeof native.data !== 'string' || !isCurrentSession())
+          return;
+        const permission = await notifications.getPermissionsAsync();
+        if (!permission.granted || !isCurrentSession()) return;
+        await registerAndroidPushDevice(native.data, activeSession, isCurrentSession);
       };
-      await register();
-      if (isCurrentSession())
-        subscriptions.push(
-          notifications.addPushTokenListener(() => {
-            void register().catch(() =>
-              console.warn('Pembaruan token notifikasi SegarLaut gagal.'),
-            );
-          }),
-        );
+      // Use the token supplied by the listener; calling getDevicePushTokenAsync
+      // from inside this listener can trigger the listener again.
+      subscriptions.push(
+        notifications.addPushTokenListener((native) => {
+          void registerNativeToken(native).catch(() => {
+            if (isCurrentSession()) console.warn('Pembaruan token FCM Android gagal.');
+          });
+        }),
+      );
+
+      const refreshRegistration = async (requestPermission: boolean) => {
+        if (!isCurrentSession() || refreshing) return;
+        refreshing = true;
+        try {
+          const existing = await notifications.getPermissionsAsync();
+          const permission =
+            !existing.granted && requestPermission
+              ? await notifications.requestPermissionsAsync()
+              : existing;
+          if (!isCurrentSession()) return;
+          if (!permission.granted) {
+            await unregisterAndroidPushDevice(activeSession);
+            return;
+          }
+          await registerNativeToken(await notifications.getDevicePushTokenAsync());
+        } finally {
+          refreshing = false;
+        }
+      };
+      if (!isCurrentSession()) return;
+      appStateSubscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active')
+          void refreshRegistration(false).catch(() => {
+            if (isCurrentSession()) console.warn('Pendaftaran ulang notifikasi belum berhasil.');
+          });
+      });
+      await refreshRegistration(true);
     }
 
     void setup().catch(() => {
       if (!cancelled)
         console.warn(
-          'Pendaftaran notifikasi SegarLaut gagal. Periksa konfigurasi EAS, FCM, dan backend.',
+          'Pendaftaran push Android gagal. Periksa izin notifikasi, google-services.json, dan koneksi backend.',
         );
     });
     return () => {
       cancelled = true;
       subscriptions.forEach((subscription) => subscription.remove());
+      appStateSubscription?.remove();
     };
-  }, [token, client]);
+  }, [session, loggingOut, client]);
 }

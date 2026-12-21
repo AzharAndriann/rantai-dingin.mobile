@@ -7,7 +7,7 @@ import { expireSession, useAuth } from '@/lib/auth';
 
 const eventKeys = {
   temperature: ['rooms', 'room-readings', 'batches'],
-  notification: ['approvals', 'batches', 'activity'],
+  notification: ['rooms', 'room-readings', 'approvals', 'batches', 'activity', 'notifications'],
   'batch.created': ['batches', 'activity'],
   'approval.created': ['approvals', 'activity'],
   'approval.executed': ['approvals', 'batches', 'rooms', 'activity'],

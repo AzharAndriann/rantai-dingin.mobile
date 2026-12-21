@@ -19,7 +19,7 @@ const config: ExpoConfig = {
     'expo-font',
     'expo-splash-screen',
     'expo-status-bar',
-    ['expo-notifications', { color: '#0ea5e9' }],
+    ['expo-notifications', { color: '#0ea5e9', defaultChannel: 'default' }],
     [
       'expo-image-picker',
       {

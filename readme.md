@@ -97,7 +97,7 @@ lama dari riwayat Expo Go. HP dan komputer harus berada pada Wi-Fi yang sama.
 - Aktivitas dan Chat agen: tersedia untuk manajer sesuai aturan backend. Chat membutuhkan agen aktif
   di backend (`AGENT_ENABLED` dan kredensial model).
 - SSE saat aplikasi aktif, penyambungan ulang, dan pembaruan cache setelah kejadian backend.
-- Integrasi Expo Push yang dapat diaktifkan setelah prasyarat backend dan kredensial tersedia.
+- Push FCM Android langsung ke backend: registrasi setelah login, pembaruan token, dan pelepasan perangkat saat logout.
 
 ## Kontrak backend
 
@@ -123,46 +123,146 @@ Daftar bertahap menyediakan tombol **Muat lebih banyak**. Grafik dibatasi 2.000 
 menampilkan informasi bila masih ada data lain. SSE mengikuti event `temperature`, `notification`,
 `batch.created`, `approval.*`, dan `agent.*`; polling 30 detik menjadi cadangan.
 
-## EAS dan push notification
+## Build Android dan push FCM
 
-Profil `development` dan `preview` tersedia di `eas.json`. Keduanya menghasilkan APK Android;
-profil development memuat dev client. Environment EAS masing-masing menggunakan nama profilnya.
+Push Android memakai token FCM native melalui `getDevicePushTokenAsync()` dan dikirim langsung
+oleh `firebase-admin` di backend. Aplikasi tidak memakai Expo Push Service untuk alur ini.
+Panduan [Expo FCM langsung](https://docs.expo.dev/push-notifications/sending-notifications-custom/)
+menjelaskan perbedaan token native dengan Expo Push Token.
+
+### 1. Daftarkan aplikasi Android di Firebase
+
+Di **project Firebase yang sama dengan service account backend**, buka Project Settings → General →
+Your apps → Add app → Android. Gunakan package persis:
+
+```text
+id.segarlaut.app
+```
+
+Unduh **`google-services.json`** untuk aplikasi Android tersebut. Untuk build lokal, simpan di root
+proyek mobile, berdampingan dengan `app.config.ts`. File ini diabaikan Git dan dibaca lewat
+`android.googleServicesFile`. Jangan mengisi file ini dengan JSON service account backend.
+
+| Konfigurasi            | Lokasi                                  | Fungsi                                             |
+| ---------------------- | --------------------------------------- | -------------------------------------------------- |
+| JSON service account   | Railway `FIREBASE_SERVICE_ACCOUNT_JSON` | Kredensial backend mengirim lewat FCM              |
+| `google-services.json` | Proyek/build Android                    | Menghubungkan aplikasi Android ke project Firebase |
+| EAS project ID         | `EXPO_PUBLIC_EAS_PROJECT_ID`            | Identitas proyek Expo/EAS untuk build cloud        |
+
+EAS project ID berbeda dari Firebase project ID. Public VAPID key dan service worker web tidak
+dibutuhkan untuk aplikasi Android native ini. Kredensial admin tetap berada di backend.
+Pastikan Firebase Cloud Messaging API HTTP v1 aktif untuk project tersebut.
+
+### 2. Isi konfigurasi mobile
+
+Untuk Metro/development lokal, isi konfigurasi sendiri tanpa menyimpan rahasia backend:
+
+```dotenv
+EXPO_PUBLIC_API_URL=https://alamat-backend-anda
+EXPO_PUBLIC_PUSH_ENABLED=true
+EXPO_PUBLIC_EAS_PROJECT_ID=uuid-proyek-eas
+```
+
+Semua variabel `EXPO_PUBLIC_*` masuk ke aplikasi dan hanya boleh berisi nilai publik. Restart Metro
+setelah mengganti nilainya. Jika flag push tidak `true`, aplikasi tetap dapat digunakan tetapi tidak
+mendaftarkan push.
+
+### 3. Siapkan build cloud EAS
+
+Profil `development` dan `preview` tersedia di `eas.json`; keduanya menghasilkan APK Android.
 
 ```sh
 bunx eas-cli login
 bunx eas-cli init
 ```
 
-Isi `EXPO_PUBLIC_EAS_PROJECT_ID` dengan UUID proyek Anda. Jika EAS meminta pembaruan konfigurasi
-dinamis secara manual, gunakan ID tersebut pada variabel ini atau pada `extra.eas.projectId` di
-`app.config.ts`. Sediakan `EXPO_PUBLIC_API_URL` dan project ID pada environment EAS `development`
-dan `preview`; nilai `.env` lokal yang diabaikan Git tidak boleh menjadi satu-satunya konfigurasi
-untuk build cloud. Semua variabel `EXPO_PUBLIC_*` akan masuk ke aplikasi dan harus berisi nilai publik.
+Isi `EXPO_PUBLIC_EAS_PROJECT_ID` dengan UUID proyek Expo/EAS Anda. Jika konfigurasi dinamis tidak
+bisa diubah otomatis, variabel tersebut digunakan pada `extra.eas.projectId` di `app.config.ts`.
 
-Untuk Android push:
+Pada environment EAS **development** dan **preview**, sediakan
+`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_PUSH_ENABLED=true`, serta `EXPO_PUBLIC_EAS_PROJECT_ID`.
+Untuk file Firebase, buat variable **bertipe file** bernama `GOOGLE_SERVICES_JSON` dengan mengunggah
+file Android `google-services.json`. EAS menyediakan path file tersebut saat build, dan konfigurasi
+aplikasi membacanya. File lokal yang diabaikan Git tidak otomatis tersedia di server build.
 
-1. Daftarkan aplikasi Firebase dengan package `id.segarlaut.app`.
-2. Sediakan `google-services.json` lokal, atau environment file EAS bernama `GOOGLE_SERVICES_JSON`.
-   Konfigurasi memuat file hanya bila tersedia.
-3. Upload kredensial FCM V1 lewat `bunx eas-cli credentials`.
-4. Lengkapi backend dengan penyimpanan token, `POST /api/auth/device-token` yang diautentikasi,
-   pengelolaan kepemilikan token saat sesi berubah, dan pengiriman lewat Expo Push Service.
-5. Aktifkan `EXPO_PUBLIC_PUSH_ENABLED=true`, buat ulang development build, lalu uji di HP fisik.
+Pengiriman saat ini dilakukan langsung oleh backend. Langkah upload service account FCM ke Expo
+Push Service tidak diperlukan untuk jalur pengiriman ini; kredensial pengirim sudah berada pada
+backend. EAS tetap dipakai untuk build/signing APK.
 
-Backend yang diperiksa saat setup masih menggunakan `firebase-admin` dan belum mempunyai endpoint
-token Expo maupun tabel `DeviceToken`. Karena itu push **nonaktif secara default**. Integrasi mobile
-siap mendaftarkan token ketika backend mendukungnya; push end-to-end belum dapat dianggap selesai.
-Saat aktif, ketukan notifikasi membuka tab Persetujuan, termasuk ketika aplikasi dibuka dari kondisi
-tertutup.
+### 4. Buat dan pasang development build
 
 ```sh
 bunx eas-cli build --profile development --platform android
+```
+
+Pasang APK hasil build ke HP Android fisik, lalu jalankan Metro:
+
+```sh
+bun run start:dev --clear
+```
+
+Buka aplikasi **SegarLaut development build** yang sudah dipasang dan scan QR Metro. Untuk jaringan
+lokal, HP dan komputer perlu saling terhubung. **Expo Go bukan aplikasi untuk menguji push ini**;
+hook sengaja melewati Expo Go. Android Emulator juga dilewati oleh guard perangkat fisik.
+
+Mengubah `google-services.json`, plugin, atau konfigurasi native memerlukan build APK baru.
+Untuk APK preview yang berjalan tanpa Metro:
+
+```sh
 bunx eas-cli build --profile preview --platform android
 ```
 
-Gunakan backend **HTTPS** pada preview. HTTP lokal diizinkan untuk development Android; preview
-memblokir cleartext. Build cloud dan push memerlukan akun serta kredensial milik Anda; keduanya tidak
-dijalankan dalam setup ini. Build iOS untuk perangkat juga memerlukan konfigurasi signing Apple.
+Gunakan backend HTTPS pada preview. HTTP lokal hanya diizinkan pada development Android.
+
+### 5. Login dan izinkan notifikasi
+
+Setelah login, aplikasi menyiapkan channel Android `default`, meminta izin notifikasi, mengambil
+token FCM native, lalu otomatis memanggil:
+
+```http
+POST /api/notifications/devices
+Authorization: Bearer <JWT_LOGIN>
+Content-Type: application/json
+```
+
+```json
+{
+  "token": "FCM_NATIVE_TOKEN",
+  "platform": "android"
+}
+```
+
+Token perangkat berasal dari SDK pada HP; bukan dari isi JSON, bukan JWT login, dan bukan
+`ExpoPushToken[...]`. Registrasi tidak memerlukan EAS project ID pada runtime ketika memakai FCM
+langsung. Respons backend menyertakan ID perangkat, yang disimpan di SecureStore untuk logout.
+
+Token yang berputar dikirim ulang tanpa memanggil pengambilan token dari dalam listener token,
+agar tidak membuat loop. Saat aplikasi kembali aktif, izin dan registrasi dicoba kembali.
+Ketukan peringatan suhu membuka riwayat ruang untuk manajer dan daftar ruang untuk staf.
+Notifikasi lain membuka Persetujuan untuk manajer. Data koperasi pada payload diperiksa jika ada.
+
+Saat logout, aplikasi mencoba `DELETE /api/notifications/devices/:id` sebelum menghapus sesi.
+Panggilan registrasi dan pelepasan perangkat diserialkan agar pergantian akun tidak menghapus
+registrasi baru. Jika sedang offline, logout tetap berlangsung dan pelepasan server bersifat best
+effort; notifikasi lama masih mungkin diterima sampai perangkat berhasil dilepas atau token terikat
+ke akun yang login berikutnya. OS juga dapat menampilkan pesan yang sudah berada dalam antreannya.
+
+### Pemeriksaan saat pengujian nanti
+
+- `GET /api/notifications/devices` dengan JWT pengguna harus menampilkan perangkat Android.
+- Upload suhu tetap melalui backend `POST /api/ingest/temperature` memakai `x-device-key`.
+- Backend membuat peringatan saat status ruang berubah ke kuning/merah; bacaan dengan status sama
+  tidak membuat peringatan suhu baru.
+- Riwayat `GET /api/notifications` menyediakan `delivery_status`: `no_devices` menunjukkan token
+  penerima belum tersedia; `failed` menunjukkan kegagalan pengiriman/configuration.
+- Status `sent` berarti FCM menerima pesan, belum membuktikan OS menampilkan notifikasi.
+- Backend dan APK harus memakai kode terbaru serta project Firebase yang sama.
+
+Konfigurasi backend dan format payload dijelaskan di
+[`../rantai-dingin.be/docs/push-notifications.md`](../rantai-dingin.be/docs/push-notifications.md).
+Pengiriman pada HP, kredensial Firebase, build APK, serta foreground/background belum diuji pada
+perubahan ini. iOS belum didaftarkan ke backend melalui hook ini; token native iOS adalah APNs dan
+tidak boleh diperlakukan sebagai token FCM Android.
 
 ## Pemeriksaan
 
