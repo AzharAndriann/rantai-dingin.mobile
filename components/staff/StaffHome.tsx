@@ -1,6 +1,7 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { NotificationBell } from '@/components/NotificationBell';
 
 type Props = {
   nama?: string;
@@ -56,15 +57,18 @@ export default function StaffHome({
             <Text className="text-xs text-gray-500">{tanggal}</Text>
             <Text className="text-2xl font-bold text-[#123232]">Halo, {nama}</Text>
           </View>
-          <Pressable
-            onPress={() => {
-              // TODO: arahkan ke layar buat batch, mis. router.push('/batches/new')
-            }}
-            android_ripple={{ color: '#ffffff33' }}
-            className="rounded-xl bg-[#1F5C4A] px-4 py-3"
-          >
-            <Text className="text-xs font-semibold text-white">+ Tambah batch</Text>
-          </Pressable>
+          <View className="flex-row items-center gap-2">
+            <NotificationBell />
+            <Pressable
+              onPress={() => {
+                // TODO: arahkan ke layar buat batch, mis. router.push('/batches/new')
+              }}
+              android_ripple={{ color: '#ffffff33' }}
+              className="rounded-xl bg-[#1F5C4A] px-4 py-3"
+            >
+              <Text className="text-xs font-semibold text-white">+ Tambah batch</Text>
+            </Pressable>
+          </View>
         </View>
 
         {/* Banner (ganti dengan Image setelah file gambar ada) */}

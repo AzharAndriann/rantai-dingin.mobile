@@ -6,6 +6,15 @@ export interface Session {
   user: { id: string; name: string; role: Role; coop_id: string };
 }
 
+export interface AppNotification {
+      "id": "string",
+      "title": "string",
+      "body": "string",
+      "created_at": "2026-12-22T03:22:17.296Z",
+      "read_at": "2026-12-22T03:22:17.296Z",
+      "delivery_status": "recorded"
+}
+
 export interface Profile {
   id: string;
   name: string;
