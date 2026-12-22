@@ -5,10 +5,19 @@ import { BatchCard } from '@/components/BatchCard';
 import { QueryFeedback } from '@/components/QueryFeedback';
 import { ListFooter } from '@/components/ListFooter';
 import { useBatches } from '@/hooks/useApi';
+import { BatchQuery } from '@/api/batch/types';
+import { useState } from 'react';
+import { useBatchModule } from '@/api/batch';
+import Pagination from '@/components/Pagination';
 
 export default function Batches() {
-  const query = useBatches();
-  const batches = query.data?.pages.flat() ?? [];
+  // const query = useBatches();
+  // const batches = query.data?.pages.flat() ?? [];
+
+  const [query, setQuery] = useState<BatchQuery>({ page: 1, page_size: 10, search: null });
+  const { useListBatches } = useBatchModule();
+  const {data, isLoading, isRefetching, refetch, isError, error} = useListBatches(query);
+
   return (
     <Screen
       title="Batch Ikan"
@@ -24,37 +33,33 @@ export default function Batches() {
       }
     >
       <FlatList
-        data={batches}
+        data={data?.data}
         keyExtractor={(batch) => batch.id}
         contentContainerClassName="p-4 pb-8"
         refreshControl={
           <RefreshControl
-            refreshing={query.isRefetching && !query.isFetchingNextPage}
+            refreshing={isLoading || isRefetching}
             onRefresh={() => {
-              void query.refetch();
+              void refetch();
             }}
           />
         }
-        renderItem={({ item }) => <BatchCard batch={item} />}
+        renderItem={({ item }) => <BatchCard batch={item} onDetail={(batch) => router.push(`/batch/detail/${batch.id}`)} />}
         ListHeaderComponent={
-          query.error && batches.length ? (
-            <Text className="mb-3 text-red-600">Pembaruan gagal: {query.error.message}</Text>
+          isError? (
+            <Text className="mb-3 text-red-600">Pembaruan gagal: {error?.message}</Text>
           ) : undefined
         }
         ListEmptyComponent={
           <QueryFeedback
-            loading={query.isPending}
-            error={query.error}
+            loading={isLoading || isRefetching }
+            error={error}
             empty="Belum ada batch dalam penyimpanan."
-            retry={query.refetch}
+            retry={refetch}
           />
         }
         ListFooterComponent={
-          <ListFooter
-            hasMore={query.hasNextPage}
-            pending={query.isFetchingNextPage}
-            onMore={query.fetchNextPage}
-          />
+         <Pagination meta={data?.meta} setQuery={setQuery} query={query} />
         }
       />
     </Screen>

@@ -14,9 +14,12 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useCreateBatch, useRooms, useSpecies } from '@/hooks/useApi';
+
+
 import { QueryFeedback } from '@/components/QueryFeedback';
 import { cn } from '@/lib/cn';
+import { useRoomModule } from '@/api/room';
+import { useBatchModule } from '@/api/batch';
 
 function Choices({
   label,
@@ -33,21 +36,34 @@ function Choices({
 }) {
   return (
     <View className="mb-5">
-      <Text className="mb-2 font-semibold text-slate-700">{label}</Text>
+      <Text className="mb-2 font-semibold text-slate-700">
+        {label}
+      </Text>
+
       <View className="flex-row flex-wrap gap-2">
         {options.map((option) => (
           <Pressable
             key={option.id}
             accessibilityRole="radio"
-            accessibilityState={{ selected: value === option.id }}
+            accessibilityState={{
+              selected: value === option.id,
+            }}
             disabled={disabled}
             onPress={() => onChange(option.id)}
             className={cn(
               'rounded-xl border px-4 py-3',
-              value === option.id ? 'border-sky-600 bg-sky-50' : 'border-slate-200 bg-white',
+              value === option.id
+                ? 'border-sky-600 bg-sky-50'
+                : 'border-slate-200 bg-white',
             )}
           >
-            <Text className={value === option.id ? 'font-semibold text-sky-700' : 'text-slate-700'}>
+            <Text
+              className={
+                value === option.id
+                  ? 'font-semibold text-sky-700'
+                  : 'text-slate-700'
+              }
+            >
               {option.name}
             </Text>
           </Pressable>
@@ -59,70 +75,203 @@ function Choices({
 
 export default function NewBatch() {
   const insets = useSafeAreaInsets();
-  const rooms = useRooms();
-  const species = useSpecies();
-  const create = useCreateBatch();
+
+  // API Modules
+  const { useListRooms } = useRoomModule();
+
+  const {
+    useListSpecies,
+    useCreateBatch,
+  } = useBatchModule();
+
+  // Fetch data
+  const rooms = useListRooms({
+    page: 1,
+    page_size: 100,
+  });
+
+  const species = useListSpecies({
+    page: 1,
+    page_size: 100,
+  });
+
+  // Mutation
+  const {
+    mutate: createBatch,
+    isPending,
+    error,
+  } = useCreateBatch();
+
+  // Form state
   const [code, setCode] = useState('');
   const [fisherman, setFisherman] = useState('');
   const [weight, setWeight] = useState('');
   const [roomId, setRoomId] = useState('');
   const [speciesId, setSpeciesId] = useState('');
-  const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
+
+  const [photo, setPhoto] =
+    useState<ImagePicker.ImagePickerAsset | null>(null);
+
   const [picking, setPicking] = useState(false);
+
   const weightKg = Number(weight.replace(',', '.'));
+
+  // API response data
+  const roomOptions = rooms.data?.data ?? [];
+  const speciesOptions = species.data?.data ?? [];
+
+  const loading = rooms.isLoading || species.isLoading;
+
+  const dependencyError = rooms.error ?? species.error;
+
+  // Form validation
   const valid =
     !!code.trim() &&
     !!fisherman.trim() &&
     !!roomId &&
     !!speciesId &&
+    !!photo &&
     Number.isFinite(weightKg) &&
     weightKg > 0 &&
     weightKg <= 100_000;
 
+  // Pick photo
   async function pickPhoto(camera: boolean) {
     setPicking(true);
+
     try {
       const permission = camera
         ? await ImagePicker.requestCameraPermissionsAsync()
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted)
-        throw new Error('Izin kamera atau galeri diperlukan untuk memilih foto.');
+
+      if (!permission.granted) {
+        throw new Error(
+          'Izin kamera atau galeri diperlukan untuk memilih foto.',
+        );
+      }
+
       const options: ImagePicker.ImagePickerOptions = {
         mediaTypes: ['images'],
         quality: 0.8,
         allowsEditing: true,
       };
+
       const result = camera
         ? await ImagePicker.launchCameraAsync(options)
         : await ImagePicker.launchImageLibraryAsync(options);
-      if (!result.canceled) setPhoto(result.assets[0] ?? null);
+
+      if (result.canceled) return;
+
+      const asset = result.assets[0];
+
+      if (!asset) return;
+
+      // Maximum 5 MB
+      if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
+        Alert.alert(
+          'Foto terlalu besar',
+          'Ukuran foto maksimal 5 MB.',
+        );
+        return;
+      }
+
+      // Validate MIME type
+      const allowedTypes = [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+      ];
+
+      if (
+        asset.mimeType &&
+        !allowedTypes.includes(asset.mimeType)
+      ) {
+        Alert.alert(
+          'Format tidak didukung',
+          'Gunakan foto JPEG, PNG, atau WebP.',
+        );
+        return;
+      }
+
+      setPhoto(asset);
     } catch (error) {
       Alert.alert(
         'Foto tidak dapat dipilih',
-        error instanceof Error ? error.message : 'Coba lagi.',
+        error instanceof Error
+          ? error.message
+          : 'Coba lagi.',
       );
     } finally {
       setPicking(false);
     }
   }
 
-  const submit = () => {
-    if (!valid || create.isPending || picking) return;
-    create.mutate(
+  // Select photo source
+  function showPhotoOptions() {
+    Alert.alert('Foto batch', 'Pilih sumber foto', [
+      {
+        text: 'Kamera',
+        onPress: () => {
+          void pickPhoto(true);
+        },
+      },
+      {
+        text: 'Galeri',
+        onPress: () => {
+          void pickPhoto(false);
+        },
+      },
+      {
+        text: 'Batal',
+        style: 'cancel',
+      },
+    ]);
+  }
+
+  // Submit batch
+  function submit() {
+    if (!valid || !photo || isPending || picking) return;
+
+    // Create FormData
+    const formData = new FormData();
+
+    formData.append(
+      'file',
+      {
+        uri: photo.uri,
+        name: photo.fileName ?? `batch-${Date.now()}.jpg`,
+        type: photo.mimeType ?? 'image/jpeg',
+      } as any,
+    );
+
+    // Create batch
+    createBatch(
       {
         code: code.trim(),
         fisherman_name: fisherman.trim(),
         weight_kg: weightKg,
         room_id: roomId,
         species_id: speciesId,
-        ...(photo ? { photo } : {}),
+        received_at: new Date().toISOString(),
+        formData,
       },
-      { onSuccess: () => router.replace('/(app)/batch') },
+      {
+        onSuccess: () => {
+          Alert.alert(
+            'Berhasil',
+            'Batch berhasil ditambahkan.',
+            [
+              {
+                text: 'OK',
+                onPress: () => router.replace('/(app)/batch'),
+              },
+            ],
+          );
+        },
+      },
     );
-  };
+  }
 
-  const dependencyError = rooms.error ?? species.error;
-  const loading = rooms.isPending || species.isPending;
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-slate-50"
@@ -131,12 +280,20 @@ export default function NewBatch() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="p-4"
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={{
+          paddingBottom: insets.bottom + 24,
+        }}
       >
         <Text className="mb-6 text-slate-500">
-          Catat ikan masuk untuk memantau umur simpan dan prioritas penjualan.
+          Catat ikan masuk untuk memantau umur simpan
+          dan prioritas penjualan.
         </Text>
-        <Text className="mb-2 font-semibold text-slate-700">Kode batch</Text>
+
+        {/* Kode Batch */}
+        <Text className="mb-2 font-semibold text-slate-700">
+          Kode batch
+        </Text>
+
         <TextInput
           accessibilityLabel="Kode batch"
           className="mb-5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900"
@@ -145,9 +302,14 @@ export default function NewBatch() {
           autoCapitalize="characters"
           value={code}
           onChangeText={setCode}
-          editable={!create.isPending}
+          editable={!isPending}
         />
-        <Text className="mb-2 font-semibold text-slate-700">Nama nelayan</Text>
+
+        {/* Nama Nelayan */}
+        <Text className="mb-2 font-semibold text-slate-700">
+          Nama nelayan
+        </Text>
+
         <TextInput
           accessibilityLabel="Nama nelayan"
           className="mb-5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900"
@@ -155,9 +317,14 @@ export default function NewBatch() {
           maxLength={120}
           value={fisherman}
           onChangeText={setFisherman}
-          editable={!create.isPending}
+          editable={!isPending}
         />
-        <Text className="mb-2 font-semibold text-slate-700">Berat (kg)</Text>
+
+        {/* Berat */}
+        <Text className="mb-2 font-semibold text-slate-700">
+          Berat (kg)
+        </Text>
+
         <TextInput
           accessibilityLabel="Berat dalam kilogram"
           className="mb-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900"
@@ -165,9 +332,14 @@ export default function NewBatch() {
           keyboardType="decimal-pad"
           value={weight}
           onChangeText={setWeight}
-          editable={!create.isPending}
+          editable={!isPending}
         />
-        <Text className="mb-5 text-xs text-slate-500">Lebih dari 0 dan maksimal 100.000 kg.</Text>
+
+        <Text className="mb-5 text-xs text-slate-500">
+          Lebih dari 0 dan maksimal 100.000 kg.
+        </Text>
+
+        {/* Species & Room */}
         {loading || dependencyError ? (
           <QueryFeedback
             loading={loading}
@@ -178,91 +350,115 @@ export default function NewBatch() {
               void species.refetch();
             }}
           />
-        ) : !rooms.data?.length || !species.data?.length ? (
+        ) : roomOptions.length === 0 ||
+          speciesOptions.length === 0 ? (
           <Text className="mb-5 text-red-600">
-            Ruang dan jenis ikan harus tersedia di backend sebelum batch dapat dibuat.
+            Ruang dan jenis ikan harus tersedia di backend
+            sebelum batch dapat dibuat.
           </Text>
         ) : (
           <>
             <Choices
               label="Jenis ikan"
-              options={species.data}
+              options={speciesOptions}
               value={speciesId}
               onChange={setSpeciesId}
-              disabled={create.isPending}
+              disabled={isPending}
             />
+
             <Choices
               label="Ruang penyimpanan"
-              options={rooms.data}
+              options={roomOptions}
               value={roomId}
               onChange={setRoomId}
-              disabled={create.isPending}
+              disabled={isPending}
             />
           </>
         )}
-        <Text className="mb-2 font-semibold text-slate-700">Foto batch (opsional)</Text>
-        <Text className="mb-3 text-xs text-slate-500">JPEG, PNG, atau WebP, maksimal 5 MB.</Text>
+
+        {/* Photo */}
+        <Text className="mb-2 font-semibold text-slate-700">
+          Foto batch
+        </Text>
+
+        <Text className="mb-3 text-xs text-slate-500">
+          JPEG, PNG, atau WebP, maksimal 5 MB.
+        </Text>
+
         {photo && (
           <Image
             source={{ uri: photo.uri }}
             accessibilityLabel="Pratinjau foto batch"
+            resizeMode="cover"
             className="mb-3 h-48 w-full rounded-2xl"
           />
         )}
+
         <View className="mb-6 flex-row gap-2">
           <Pressable
             accessibilityRole="button"
-            disabled={create.isPending || picking}
-            onPress={() =>
-              Alert.alert('Foto batch', 'Pilih sumber foto', [
-                {
-                  text: 'Kamera',
-                  onPress: () => {
-                    void pickPhoto(true);
-                  },
-                },
-                {
-                  text: 'Galeri',
-                  onPress: () => {
-                    void pickPhoto(false);
-                  },
-                },
-                { text: 'Batal', style: 'cancel' },
-              ])
-            }
+            disabled={isPending || picking}
+            onPress={showPhotoOptions}
             className="rounded-xl border border-slate-200 bg-white px-4 py-3 disabled:opacity-50"
           >
             <Text className="font-semibold text-sky-700">
-              {picking ? 'Membuka…' : photo ? 'Ganti foto' : 'Tambahkan foto'}
+              {picking
+                ? 'Membuka…'
+                : photo
+                  ? 'Ganti foto'
+                  : 'Tambahkan foto'}
             </Text>
           </Pressable>
+
           {photo && (
             <Pressable
               accessibilityRole="button"
-              disabled={create.isPending || picking}
+              disabled={isPending || picking}
               onPress={() => setPhoto(null)}
               className="px-4 py-3"
             >
-              <Text className="text-red-600">Hapus foto</Text>
+              <Text className="text-red-600">
+                Hapus foto
+              </Text>
             </Pressable>
           )}
         </View>
-        {create.error && (
-          <Text accessibilityRole="alert" className="mb-4 text-red-600">
-            {create.error.message} Jika koneksi terputus, periksa daftar batch sebelum mencoba
-            kembali.
+
+        {/* Error */}
+        {error && (
+          <Text
+            accessibilityRole="alert"
+            className="mb-4 text-red-600"
+          >
+            {error.response?.data?.message || error.message}
           </Text>
         )}
+
+        {/* Submit */}
         <Pressable
           accessibilityRole="button"
-          disabled={!valid || create.isPending || picking || loading || !!dependencyError}
+          disabled={
+            !valid ||
+            isPending ||
+            picking ||
+            loading ||
+            !!dependencyError
+          }
           onPress={submit}
           className="items-center rounded-xl bg-sky-600 py-4 disabled:opacity-50"
         >
-          {create.isPending ? (
-            <ActivityIndicator color="white" />
+          {isPending ? (
+            <View className="flex-row items-center gap-2">
+              <ActivityIndicator color="white" />
+
+              <Text className="font-semibold text-white">
+                Menyimpan batch...
+              </Text>
+            </View>
           ) : (
-            <Text className="font-semibold text-white">Simpan batch</Text>
+            <Text className="font-semibold text-white">
+              Simpan batch
+            </Text>
           )}
         </Pressable>
       </ScrollView>
