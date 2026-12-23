@@ -30,6 +30,14 @@ function SessionNavigator() {
         <Stack.Protected guard={!!session} redirectTo="login">
           <Stack.Screen name="(app)" />
           <Stack.Screen
+            name="approval/detail/[id]"
+            options={{
+              headerShown: true,
+              title: 'Detail Persetujuan',
+              headerBackTitle: 'Persetujuan',
+            }}
+          />
+          <Stack.Screen
             name="batch/new"
             options={{ headerShown: true, title: 'Tambah Batch', headerBackTitle: 'Batch' }}
           />

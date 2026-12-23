@@ -124,6 +124,17 @@ Daftar bertahap menyediakan tombol **Muat lebih banyak**. Grafik dibatasi 2.000 
 menampilkan informasi bila masih ada data lain. SSE mengikuti event `temperature`, `notification`,
 `batch.created`, `approval.*`, dan `agent.*`; polling 30 detik menjadi cadangan.
 
+## Persetujuan
+
+Issue #14 memakai modul `api/approval/index.ts` dan `types.ts` dengan hooks
+`useApprovalModule()`. Daftar mendukung Semua/PENDING/APPROVED/REJECTED/EXECUTED/FAILED
+melalui query `search` dan pagination `page`/`page_size`; mengganti filter mereset
+halaman ke 1. Route `/approval/detail/:id` menampilkan parameter, alasan, dampak,
+alternatif, konteks batch/penawaran, pengambil keputusan, hasil, kegagalan,
+eskalasi, dan recovery. Data JSON sensitif disamarkan pada tampilan.
+MANAGER dan STAFF dapat membaca sesuai izin API; keputusan khusus MANAGER.
+Status APPROVED dimuat ulang setiap 2 detik sampai server memperbarui hasilnya.
+
 ## Chat AI untuk MANAGER
 
 Struktur fitur mengikuti modul buyer/batch dari ehancup:

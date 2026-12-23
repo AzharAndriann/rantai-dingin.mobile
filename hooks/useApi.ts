@@ -3,7 +3,6 @@ import { api } from '@/lib/api';
 import type {
   Activity,
   AppNotification,
-  Approval,
   Batch,
   CreateBatchInput,
   Profile,
@@ -76,9 +75,6 @@ export function useApiPages<T>(key: string, path: string, enabled = true) {
 }
 
 export const useBatches = () => useApiPages<Batch>('batches', '/api/batches?status=IN_STORAGE');
-
-export const useApprovals = () =>
-  useApiPages<Approval>('approvals', '/api/approvals?status=PENDING');
 
 export function useDecideApproval() {
   const client = useQueryClient();
