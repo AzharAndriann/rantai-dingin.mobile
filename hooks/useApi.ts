@@ -5,7 +5,6 @@ import type {
   AppNotification,
   Approval,
   Batch,
-  ChatMessage,
   CreateBatchInput,
   Profile,
   Room,
@@ -53,27 +52,6 @@ export function useCreateBatch() {
     onSuccess: async () => {
       await Promise.all(
         ['batches', 'activity'].map((key) => client.invalidateQueries({ queryKey: [key] })),
-      );
-    },
-  });
-}
-
-export const useChat = (enabled: boolean) => useApiPages<ChatMessage>('chat', '/api/chat', enabled);
-
-export function useSendChat() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (message: string) =>
-      api<{ summary: string }>('/api/chat', {
-        method: 'POST',
-        timeoutMs: 180_000,
-        body: JSON.stringify({ message }),
-      }),
-    onSettled: async () => {
-      await Promise.all(
-        ['chat', 'approvals', 'batches', 'rooms', 'activity'].map((key) =>
-          client.invalidateQueries({ queryKey: [key] }),
-        ),
       );
     },
   });
@@ -172,7 +150,7 @@ export function useMarkNotificationRead() {
 export function useMarkAllNotificationsRead() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => api('/api/notifications/read-all', { method: 'PATCH' }), 
+    mutationFn: () => api('/api/notifications/read-all', { method: 'PATCH' }),
     onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }),
   });
 }
@@ -196,7 +174,6 @@ export const useRoomReadings = (id: string, enabled: boolean) =>
 export const useProfile = () =>
   useQuery({
     queryKey: ['profile'],
-    queryFn: async ({ signal }) =>
-      (await api<{ user: Profile }>('/api/auth/me', { signal })).user,
+    queryFn: async ({ signal }) => (await api<{ user: Profile }>('/api/auth/me', { signal })).user,
     staleTime: 60_000,
   });

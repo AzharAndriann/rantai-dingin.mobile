@@ -116,12 +116,62 @@ Suhu terbaru diambil dari `room.readings[0].temp_c`, bukan field `lastTempC` pad
 | Persetujuan          | `GET /api/approvals?status=PENDING&take=50&skip=0`                                       |
 | Keputusan            | `POST /api/approvals/:id/approve` atau `/:id/reject`                                     |
 | Aktivitas            | `GET /api/activity?take=50&skip=0`                                                       |
-| Chat                 | `GET /api/chat?take=50&skip=0`, `POST /api/chat` dengan `{ message }`                    |
+| Chat                 | `GET /api/chat?page=1&page_size=50`, `POST /api/chat` dengan `{ message, async: true }`  |
+| Pekerjaan chat       | `GET /api/agent-jobs/:id`, `POST /api/agent-jobs/:id/cancel`                             |
 | Realtime             | `GET /api/events` menggunakan header Bearer                                              |
 
 Daftar bertahap menyediakan tombol **Muat lebih banyak**. Grafik dibatasi 2.000 pembacaan pertama dan
 menampilkan informasi bila masih ada data lain. SSE mengikuti event `temperature`, `notification`,
 `batch.created`, `approval.*`, dan `agent.*`; polling 30 detik menjadi cadangan.
+
+## Chat AI untuk MANAGER
+
+Struktur fitur mengikuti modul buyer/batch dari ehancup:
+
+- `api/chat/types.ts`: DTO pesan, pagination, pekerjaan agen, dan payload kirim.
+- `api/chat/index.ts`: fungsi Axios dan hooks melalui `useChatModule()`.
+- `app/(app)/(manager)/chat.tsx`: route chat MANAGER; URL layar tetap `/chat`.
+- `hooks/useLiveEvents.ts`: memperbarui cache chat melalui event backend.
+
+Route diproteksi untuk MANAGER, dan setiap API tetap memakai Bearer token sesi
+dari `axiosClient`. STAFF tidak mendapatkan tab chat dan diarahkan ke halaman
+utama jika membuka route secara langsung. Pergantian sesi menghapus cache melalui
+QueryClient yang sudah tersedia pada layout utama.
+
+Riwayat memakai `{ data, meta }` dengan `page`, `page_size`, dan `search` sesuai
+kontrak backend. Hook menambah halaman lama selama `meta.page < meta.total_page`.
+Pesan tidak lagi mengambil array langsung atau memakai `take`/`skip`.
+
+Pengiriman memakai `async: true` dan `Idempotency-Key` unik per pesan. HTTP 202
+berarti masuk antrean; aplikasi memantau `job_id` setiap 2 detik sampai
+`COMPLETED`, `FAILED`, atau `CANCELLED`. Hasil tampil dari `result.summary` dan
+disinkronkan dengan riwayat. Respons langsung HTTP 200 juga didukung. Jika status
+hasil `step_limit`, aplikasi meminta pengguna meninjau ringkasan/aktivitas.
+Pesan dalam antrean dapat dibatalkan; pekerjaan RUNNING tidak dapat dibatalkan.
+
+Saat membuka layar kembali, aplikasi memuat 20 pekerjaan CHAT terbaru milik user
+untuk melanjutkan pemantauan dan menampilkan kegagalan terakhir. Pekerjaan SYSTEM
+tidak ditampilkan dalam percakapan. Daftar pekerjaan dimuat berkala setiap 15
+detik saat tidak ada pekerjaan aktif dan 2 detik saat ada antrean. Polling aktif
+hanya pada layar chat, berhenti saat aplikasi di background, dan dilengkapi SSE
+`agent.job_updated`, `agent.finished`, dan `agent.failed`.
+
+Jika koneksi putus saat mengirim, tombol ulang memakai payload dan idempotency
+key yang sama; aplikasi tidak otomatis membuat permintaan AI baru. Setelah
+pesan diterima, kegagalan mengambil status menyediakan tombol **Periksa status
+lagi**. Retry status tidak mengirim ulang pesan. Pekerjaan FAILED ditampilkan
+sebagai error dan tidak otomatis dieksekusi ulang. Status 401 mengakhiri sesi.
+
+Backend perlu `GEMINI_API_KEY`, `GEMINI_MODEL` yang tersedia untuk akun, dan
+`AGENT_ENABLED=true`; key Gemini tetap di backend. Mobile hanya membutuhkan
+`EXPO_PUBLIC_API_URL` seperti modul API lainnya. Tidak ada dependensi atau
+kredensial AI baru pada mobile.
+
+Untuk verifikasi manual, login MANAGER lalu kirim pertanyaan tentang stok,
+amati antrean sampai jawaban muncul, muat riwayat lama, buka ulang tab saat job
+berjalan, dan coba penanganan koneksi terputus. Login STAFF untuk memeriksa
+pembatasan route. Pengujian runtime/perangkat dan panggilan AI nyata belum
+dijalankan dalam perubahan ini.
 
 ## Build Android dan push FCM
 

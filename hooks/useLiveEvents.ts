@@ -13,8 +13,20 @@ const eventKeys = {
   'approval.executed': ['approvals', 'batches', 'rooms', 'activity'],
   'approval.failed': ['approvals', 'activity'],
   'approval.rejected': ['approvals', 'activity'],
-  'agent.finished': ['chat', 'approvals', 'batches', 'rooms', 'activity'],
-  'agent.failed': ['chat', 'activity'],
+  'agent.job_updated': ['chat/jobs', 'chat/job', 'chat/list'],
+  'agent.finished': [
+    'chat/list',
+    'chat/jobs',
+    'chat/job',
+    'approvals',
+    'batch/list',
+    'batch/detail',
+    'room/list',
+    'batches',
+    'rooms',
+    'activity',
+  ],
+  'agent.failed': ['chat/list', 'chat/jobs', 'chat/job', 'activity'],
 } as const;
 type LiveEvent = keyof typeof eventKeys;
 

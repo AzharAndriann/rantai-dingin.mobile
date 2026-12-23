@@ -7,12 +7,12 @@ export interface Session {
 }
 
 export interface AppNotification {
-      "id": "string",
-      "title": "string",
-      "body": "string",
-      "created_at": "2026-12-22T03:22:17.296Z",
-      "read_at": "2026-12-22T03:22:17.296Z",
-      "delivery_status": "recorded"
+  id: 'string';
+  title: 'string';
+  body: 'string';
+  created_at: '2026-12-22T03:22:17.296Z';
+  read_at: '2026-12-22T03:22:17.296Z';
+  delivery_status: 'recorded';
 }
 
 export interface Profile {
@@ -82,13 +82,6 @@ export interface Activity {
   actor_type: 'AGENT' | 'USER' | 'SYSTEM';
   action: string;
   reason: string | null;
-  created_at: string;
-}
-
-export interface ChatMessage {
-  id: string;
-  role: 'user' | 'model';
-  content: string;
   created_at: string;
 }
 

@@ -45,7 +45,9 @@ export default function AppLayout() {
       />
       <Tabs.Screen name="persetujuan" options={tab('Persetujuan', 'checkmark-done-outline')} />
       <Tabs.Screen name="aktivitas" options={tab('Aktivitas', 'list-outline')} />
-      <Tabs.Screen name="chat" options={tab('Chat', 'chatbubbles-outline')} />
+      <Tabs.Protected guard={manager}>
+        <Tabs.Screen name="(manager)/chat" options={tab('Chat', 'chatbubbles-outline')} />
+      </Tabs.Protected>
       <Tabs.Screen name="profil" options={tab('Profil', 'person-outline')} />
     </Tabs>
   );
