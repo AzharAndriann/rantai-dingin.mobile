@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from '@/lib/api';
 import type {
   Activity,
+  AppNotification,
   Approval,
   Batch,
   ChatMessage,
@@ -125,6 +126,54 @@ export function useDecideApproval() {
       );
     },
     onSettled: () => client.invalidateQueries({ queryKey: ['approvals'] }),
+  });
+}
+
+type NotificationPage = {
+  data: AppNotification[];
+  meta: { total: number; total_page: number; page: number; page_size: number };
+};
+
+export const useNotifications = () =>
+  useInfiniteQuery({
+    queryKey: ['notifications'],
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
+      api<NotificationPage>(`/api/notifications?page=${pageParam}&page_size=${PAGE_SIZE}`, {
+        signal,
+      }),
+    getNextPageParam: ({ meta }) => (meta.page < meta.total_page ? meta.page + 1 : undefined),
+    select: (result) => ({ ...result, pages: result.pages.map((p) => p.data) }),
+    refetchInterval: 30_000,
+  });
+
+export const useUnreadCount = () =>
+  useQuery({
+    queryKey: ['notifications', 'unread-count'],
+    queryFn: async ({ signal }) => {
+      const data = await api<number | { count?: number; unread_count?: number }>(
+        '/api/notifications/unread-count',
+        { signal },
+      );
+      return typeof data === 'number' ? data : (data.count ?? data.unread_count ?? 0);
+    },
+    refetchInterval: 30_000,
+  });
+
+export function useMarkNotificationRead() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      api(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }),
+  });
+}
+
+export function useMarkAllNotificationsRead() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api('/api/notifications/read-all', { method: 'PATCH' }), 
+    onSuccess: () => client.invalidateQueries({ queryKey: ['notifications'] }),
   });
 }
 
