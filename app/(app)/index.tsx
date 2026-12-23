@@ -7,6 +7,7 @@ import SuhuStaff from '@/components/staff/SuhuStaff';
 import { useRooms } from '@/hooks/useApi';
 import { useAuth } from '@/lib/auth';
 import { useRouter } from 'expo-router';
+import { NotificationBell } from '@/components/NotificationBell';
 
 const quickActions = [
   {
@@ -53,7 +54,10 @@ function DaftarRuang() {
         ListHeaderComponent={
           <View className="mb-5">
             {/* Quick Actions */}
-            <Text className="mb-3 text-lg font-semibold text-slate-800">Menu</Text>
+            <View className="mb-3 flex-row items-center justify-between">
+              <Text className="text-lg font-semibold text-slate-800">Menu</Text>
+              <NotificationBell />
+            </View>
 
             <FlatList
               data={quickActions}

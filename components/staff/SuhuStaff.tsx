@@ -4,6 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
 import { useProfile } from '@/hooks/useApi';
+import { NotificationBell } from '@/components/NotificationBell';
 
 const BATAS = 4;
 const TINGGI_GRAFIK = 200;
@@ -242,15 +243,18 @@ export default function SuhuStaff() {
             <Text className="text-xs text-gray-500">{tanggal}</Text>
             <Text className="text-2xl font-bold text-[#123232]">Monitoring Suhu</Text>
           </View>
-          <Pressable
-            onPress={() => {
-              // TODO: arahkan ke form catat suhu manual
-            }}
-            android_ripple={{ color: '#ffffff33' }}
-            className="rounded-xl bg-[#1F5C4A] px-4 py-3"
-          >
-            <Text className="text-xs font-semibold text-white">Catat suhu manual</Text>
-          </Pressable>
+          <View className="flex-row items-center gap-2">
+            <NotificationBell />
+            <Pressable
+              onPress={() => {
+                // TODO: arahkan ke form catat suhu manual
+              }}
+              android_ripple={{ color: '#ffffff33' }}
+              className="rounded-xl bg-[#1F5C4A] px-4 py-3"
+            >
+              <Text className="text-xs font-semibold text-white">Catat suhu manual</Text>
+            </Pressable>
+          </View>
         </View>
 
         {/* Kartu per ruang */}

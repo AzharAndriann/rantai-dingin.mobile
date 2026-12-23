@@ -1,11 +1,17 @@
-import { Text, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { cn } from '@/lib/cn';
-import type { Batch } from '@/lib/types';
 import { BatchPhoto } from './BatchPhoto';
+import { Batch } from '@/api/batch/types';
+import { Ionicons } from '@expo/vector-icons';
 
 const confidenceLabels = { HIGH: 'Tinggi', MEDIUM: 'Sedang', LOW: 'Rendah' };
 
-export function BatchCard({ batch }: { batch: Batch }) {
+interface BatchCardProps {
+  batch: Batch;
+  onDetail: (batch: Batch) => void;
+}
+
+export function BatchCard({ batch, onDetail }: BatchCardProps) {
   const urgent = batch.remaining_hours !== null && batch.remaining_hours <= 12;
   return (
     <View className="mb-3 rounded-2xl border border-slate-200 bg-white p-4">
@@ -42,6 +48,23 @@ export function BatchCard({ batch }: { batch: Batch }) {
         Keyakinan estimasi: {confidenceLabels[batch.confidence]} · Nelayan: {batch.fisherman_name}
       </Text>
       {batch.photo_url && <BatchPhoto id={batch.id} />}
+      <View className="mt-4 flex-row justify-end gap-2 border-t border-slate-100 pt-3">
+        <TouchableOpacity
+          onPress={() => onDetail(batch)}
+          className="flex-row items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-2"
+        >
+          <Ionicons
+            name="eye-outline"
+            size={16}
+            color="#d97706"
+          />
+          <Text className="text-sm font-medium text-amber-700">
+            Lihat detail
+          </Text>
+        </TouchableOpacity>
+
+        
+      </View>
     </View>
   );
 }
