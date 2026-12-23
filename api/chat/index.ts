@@ -4,7 +4,14 @@ import type { QueryClient } from '@tanstack/react-query';
 import { axiosClient } from '@/lib/axiosClient';
 import { expireSession, useAuth } from '@/lib/auth';
 import type { ApiListResponse } from '../base';
-import type { ChatJob, ChatMessage, ChatQuery, SendChatPayload, SendChatResponse } from './types';
+import type {
+  ChatJob,
+  ChatMessage,
+  ChatQuery,
+  ClearChatResponse,
+  SendChatPayload,
+  SendChatResponse,
+} from './types';
 
 export class ChatApiError extends Error {
   constructor(
@@ -83,6 +90,9 @@ export const getChatJob = (id: string, signal?: AbortSignal): Promise<ChatJob> =
   chatRequest(() =>
     axiosClient.get<ChatJob>('/api/agent-jobs/' + encodeURIComponent(id), { signal }),
   );
+
+export const clearChatHistory = (): Promise<ClearChatResponse> =>
+  chatRequest(() => axiosClient.delete<ClearChatResponse>('/api/chat'));
 
 // Recover recent conversation jobs on navigation/relaunch, including failed jobs.
 // SYSTEM jobs never become part of the user's conversation.
@@ -192,5 +202,34 @@ export const useChatModule = () => {
       },
     });
 
-  return { useListMessages, useListJobs, useDetailJob, useSendMessage, useCancelJob };
+  const useClearHistory = () =>
+    useMutation({
+      mutationFn: clearChatHistory,
+      retry: false,
+      onSuccess: async () => {
+        // Stop old requests before replacing the conversation cache.
+        await Promise.all(
+          ['chat/list', 'chat/jobs', 'chat/job'].map((key) =>
+            client.cancelQueries({ queryKey: [key, userId] }),
+          ),
+        );
+        client.setQueryData(['chat/list', userId], {
+          pages: [{ data: [], meta: { total: 0, total_page: 0, page: 1, page_size: 50 } }],
+          pageParams: [1],
+        });
+        client.setQueryData(['chat/jobs', userId], []);
+        client.removeQueries({ queryKey: ['chat/job', userId] });
+        await client.invalidateQueries({ queryKey: ['activity'] });
+      },
+      onError: () => client.invalidateQueries({ queryKey: ['chat/jobs', userId] }),
+    });
+
+  return {
+    useListMessages,
+    useListJobs,
+    useDetailJob,
+    useSendMessage,
+    useCancelJob,
+    useClearHistory,
+  };
 };

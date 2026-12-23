@@ -29,6 +29,11 @@ export interface ChatJobAccepted {
 
 export type SendChatResponse = ChatJobAccepted | AgentReply;
 
+export interface ClearChatResponse {
+  success: boolean;
+  deleted_count: number;
+}
+
 export interface ChatJob {
   id: string;
   kind: 'CHAT' | 'SYSTEM';

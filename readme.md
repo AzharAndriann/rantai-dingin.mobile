@@ -167,6 +167,17 @@ Backend perlu `GEMINI_API_KEY`, `GEMINI_MODEL` yang tersedia untuk akun, dan
 `EXPO_PUBLIC_API_URL` seperti modul API lainnya. Tidak ada dependensi atau
 kredensial AI baru pada mobile.
 
+Tombol ikon tempat sampah di header chat membuka konfirmasi **Hapus riwayat**.
+Setelah dikonfirmasi, `DELETE /api/chat` menghapus pesan akun MANAGER tersebut;
+data batch, usulan, dan audit tindakan tetap tersimpan. Penghapusan ditolak HTTP
+409 jika ada pekerjaan CHAT milik akun yang masih QUEUED/RUNNING. Tunggu selesai
+atau batalkan antrean terlebih dahulu. Tombol juga dinonaktifkan ketika status
+pengiriman belum pasti. Backend mengarsipkan job percakapan lama sehingga hasil
+lama tidak muncul lagi setelah layar dibuka ulang. Cache dan draft dibersihkan
+setelah server mengonfirmasi penghapusan; event `chat.cleared` menyegarkan sesi
+akun yang sama di perangkat lain. Deploy backend beserta migrasi
+`20261223000000_archive_cleared_chat_jobs` sebelum memakai tombol ini.
+
 Untuk verifikasi manual, login MANAGER lalu kirim pertanyaan tentang stok,
 amati antrean sampai jawaban muncul, muat riwayat lama, buka ulang tab saat job
 berjalan, dan coba penanganan koneksi terputus. Login STAFF untuk memeriksa

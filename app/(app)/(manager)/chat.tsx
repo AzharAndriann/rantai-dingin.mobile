@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   Text,
@@ -25,12 +26,20 @@ export default function Chat() {
   const manager = useAuth((state) => state.session?.user.role === 'MANAGER');
   const focused = usePathname() === '/chat';
   const client = useQueryClient();
-  const { useListMessages, useListJobs, useDetailJob, useSendMessage, useCancelJob } =
-    useChatModule();
+  const {
+    useListMessages,
+    useListJobs,
+    useDetailJob,
+    useSendMessage,
+    useCancelJob,
+    useClearHistory,
+  } = useChatModule();
   const history = useListMessages(focused);
   const jobs = useListJobs(focused);
   const send = useSendMessage();
   const cancel = useCancelJob();
+  const clear = useClearHistory();
+  const [confirmClear, setConfirmClear] = useState(false);
   const [message, setMessage] = useState('');
   const [retryPayload, setRetryPayload] = useState<SendChatPayload | null>(null);
   const acceptedId = send.data && 'job_id' in send.data ? send.data.job_id : undefined;
@@ -41,9 +50,11 @@ export default function Chat() {
   const waiting = !!acceptedId && !missingJob && (!job.data || isChatJobActive(job.data));
   const currentJob = waiting
     ? (job.data ?? jobs.data?.find((item) => item.id === acceptedId))
-    : (recoveredJob.data ??
+    : ((recoveredJob.error instanceof ChatApiError && recoveredJob.error.status === 404
+        ? undefined
+        : recoveredJob.data) ??
       pendingJob ??
-      [job.data, jobs.data?.[0]]
+      [missingJob ? undefined : job.data, jobs.data?.[0]]
         .filter((item) => !!item)
         .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]);
   const unresolvedJobs =
@@ -55,7 +66,11 @@ export default function Chat() {
     ) ?? [];
   const busy = send.isPending || waiting || unresolvedJobs.length > 0;
   const uncertain = send.isError && !!retryPayload;
-  const canSend = manager && !busy && !jobs.isPending && !jobs.isError;
+  const canSend =
+    manager && !busy && !jobs.isPending && !jobs.isError && !clear.isPending && !confirmClear;
+  const hasHistory = history.data?.pages.some((page) => page.data.length > 0) ?? false;
+  const canClear =
+    hasHistory && !busy && !uncertain && !jobs.isPending && !jobs.isError && !clear.isPending;
   const terminalId = currentJob && !isChatJobActive(currentJob) ? currentJob.id : undefined;
   const terminalStatus = terminalId ? currentJob?.status : undefined;
 
@@ -142,7 +157,79 @@ export default function Chat() {
   if (!manager) return <Redirect href="/" />;
 
   return (
-    <Screen title="Chat" subtitle="Diskusikan kondisi stok dengan agen SegarLaut">
+    <Screen
+      title="Chat"
+      subtitle="Diskusikan kondisi stok dengan agen SegarLaut"
+      action={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Hapus riwayat chat"
+          disabled={!canClear}
+          className="rounded-xl bg-white p-3 disabled:opacity-40"
+          onPress={() => {
+            clear.reset();
+            setConfirmClear(true);
+          }}
+        >
+          <Ionicons name="trash-outline" size={22} color="#dc2626" />
+        </Pressable>
+      }
+    >
+      <Modal
+        visible={confirmClear}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!clear.isPending) setConfirmClear(false);
+        }}
+      >
+        <View className="flex-1 items-center justify-center bg-black/40 px-6">
+          <View accessibilityViewIsModal className="w-full max-w-md rounded-2xl bg-white p-6">
+            <Text className="mb-3 text-xl font-bold text-slate-900">Hapus riwayat chat?</Text>
+            <Text className="leading-6 text-slate-600">
+              Semua pesan percakapan akun Anda akan dihapus dan tidak dapat dikembalikan. Data
+              batch, persetujuan, dan log aktivitas tetap tersimpan.
+            </Text>
+            {clear.error && (
+              <Text accessibilityRole="alert" className="mt-3 text-red-600">
+                {clear.error.message}
+              </Text>
+            )}
+            <View className="mt-6 flex-row justify-end gap-3">
+              <Pressable
+                accessibilityRole="button"
+                disabled={clear.isPending}
+                className="rounded-xl bg-slate-100 px-4 py-3"
+                onPress={() => setConfirmClear(false)}
+              >
+                <Text className="font-semibold text-slate-700">Batal</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                disabled={!canClear}
+                className="rounded-xl bg-red-600 px-4 py-3 disabled:opacity-50"
+                onPress={() =>
+                  clear.mutate(undefined, {
+                    onSuccess: () => {
+                      send.reset();
+                      cancel.reset();
+                      setMessage('');
+                      setRetryPayload(null);
+                      setConfirmClear(false);
+                    },
+                  })
+                }
+              >
+                {clear.isPending ? (
+                  <ActivityIndicator color="white" />
+                ) : (
+                  <Text className="font-semibold text-white">Hapus riwayat</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}

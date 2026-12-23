@@ -14,6 +14,7 @@ const eventKeys = {
   'approval.failed': ['approvals', 'activity'],
   'approval.rejected': ['approvals', 'activity'],
   'agent.job_updated': ['chat/jobs', 'chat/job', 'chat/list'],
+  'chat.cleared': ['chat/list', 'chat/jobs', 'chat/job'],
   'agent.finished': [
     'chat/list',
     'chat/jobs',
