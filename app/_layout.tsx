@@ -29,6 +29,16 @@ function SessionNavigator() {
       <Stack screenOptions={{ headerShown: false, headerTransparent: false }}>
         <Stack.Protected guard={!!session} redirectTo="login">
           <Stack.Screen name="(app)" />
+          <Stack.Protected guard={session?.user.role === 'MANAGER'}>
+            <Stack.Screen
+              name="activity/detail/[id]"
+              options={{
+                headerShown: true,
+                title: 'Detail Aktivitas',
+                headerBackTitle: 'Aktivitas',
+              }}
+            />
+          </Stack.Protected>
           <Stack.Screen
             name="approval/detail/[id]"
             options={{

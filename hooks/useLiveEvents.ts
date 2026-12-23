@@ -76,7 +76,13 @@ export function useLiveEvents() {
       });
       for (const event of Object.keys(eventKeys) as LiveEvent[]) {
         connection.addEventListener(event, () => {
-          for (const key of eventKeys[event]) void client.invalidateQueries({ queryKey: [key] });
+          for (const key of eventKeys[event]) {
+            void client.invalidateQueries({ queryKey: [key] });
+            if (key === 'activity') {
+              void client.invalidateQueries({ queryKey: ['activity/source'] });
+              void client.invalidateQueries({ queryKey: ['activity/detail'] });
+            }
+          }
         });
       }
       connection.addEventListener('error', (event) => {

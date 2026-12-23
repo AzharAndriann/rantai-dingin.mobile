@@ -1,7 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import type {
-  Activity,
   AppNotification,
   Batch,
   CreateBatchInput,
@@ -55,9 +54,6 @@ export function useCreateBatch() {
     },
   });
 }
-
-export const useActivity = (enabled: boolean) =>
-  useApiPages<Activity>('activity', '/api/activity', enabled);
 
 export function useApiPages<T>(key: string, path: string, enabled = true) {
   return useInfiniteQuery({

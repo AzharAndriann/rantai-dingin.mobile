@@ -190,6 +190,7 @@ export const useChatModule = () => {
         client.setQueryData(['chat/jobs', userId], []);
         client.removeQueries({ queryKey: ['chat/job', userId] });
         await client.invalidateQueries({ queryKey: ['activity'] });
+        await client.invalidateQueries({ queryKey: ['activity/source'] });
       },
       onError: () => client.invalidateQueries({ queryKey: ['chat/jobs', userId] }),
     });

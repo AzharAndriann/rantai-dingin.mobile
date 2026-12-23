@@ -66,25 +66,6 @@ export interface CreateBatchInput {
   photo_key?: string;
 }
 
-export interface Approval {
-  id: string;
-  tool_name: string;
-  action: string;
-  reason: string;
-  impact_rp: number;
-  alternatives: string[] | null;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXECUTED' | 'FAILED';
-  created_at: string;
-}
-
-export interface Activity {
-  id: string;
-  actor_type: 'AGENT' | 'USER' | 'SYSTEM';
-  action: string;
-  reason: string | null;
-  created_at: string;
-}
-
 export interface RoomReadings {
   room: Room;
   readings: TemperatureReading[];

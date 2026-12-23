@@ -113,9 +113,9 @@ Suhu terbaru diambil dari `room.readings[0].temp_c`, bukan field `lastTempC` pad
 | Referensi jenis ikan | `GET /api/batches/species`                                                               |
 | Tambah batch         | `POST /api/batches`                                                                      |
 | Foto                 | `POST /api/batches/photo-upload`, `PUT` ke URL penyimpanan, `GET /api/batches/:id/photo` |
-| Persetujuan          | `GET /api/approvals?status=PENDING&take=50&skip=0`                                       |
+| Persetujuan          | `GET /api/approvals?page=1&page_size=20&search=PENDING`, `GET /api/approvals/:id`        |
 | Keputusan            | `POST /api/approvals/:id/approve` atau `/:id/reject`                                     |
-| Aktivitas            | `GET /api/activity?take=50&skip=0`                                                       |
+| Aktivitas            | `GET /api/activity?page=1&page_size=100&search=...`                                      |
 | Chat                 | `GET /api/chat?page=1&page_size=50`, `POST /api/chat` dengan `{ message, async: true }`  |
 | Pekerjaan chat       | `GET /api/agent-jobs/:id`, `POST /api/agent-jobs/:id/cancel`                             |
 | Realtime             | `GET /api/events` menggunakan header Bearer                                              |
@@ -209,6 +209,33 @@ amati antrean sampai jawaban muncul, muat riwayat lama, buka ulang tab saat job
 berjalan, dan coba penanganan koneksi terputus. Login STAFF untuk memeriksa
 pembatasan route. Pengujian runtime/perangkat dan panggilan AI nyata belum
 dijalankan dalam perubahan ini.
+
+## Aktivitas untuk MANAGER
+
+Issue #17 mengikuti pola modul `api/activity/index.ts`, `types.ts`, dan
+`useActivityModule()`. Tab dan route detail `/activity/detail/:id` dilindungi
+untuk MANAGER; STAFF diarahkan ke halaman utama tanpa memuat audit.
+
+Filter mencakup rentang tanggal (YYYY-MM-DD, WIB, kedua tanggal inklusif), jenis
+dan ID pelaku, tindakan, ID batch, serta ID ruang. Tombol Terapkan menerapkan
+filter dan kembali ke halaman pertama; Reset mengosongkan semua filter.
+Pagination hasil memakai `total`, `total_page`, `page`, dan `page_size`.
+
+Backend saat ini hanya menerima `page`, `page_size`, dan `search` pada
+`/api/activity`; search mencari tindakan/alasan/alat. Karena itu FE memuat
+seluruh halaman hasil search sebelum menerapkan filter tambahan dan pagination
+lokal. Respons yang tidak lengkap atau total yang berubah ditolak dengan pesan
+untuk memperbarui. Maksimal 10.000 baris per pencarian; jika lebih, persempit
+search terlebih dahulu. Hasil lama yang lengkap diberi penanda jika refresh
+gagal. Tidak ada perubahan endpoint backend pada issue ini.
+
+Detail memakai baris lengkap dari daftar dan cache per pengguna, termasuk
+alasan, waktu, pelaku, alat, konteks batch/ruang, serta input/output dengan
+penyamaran kunci sensitif. Membuka URL detail langsung mencari ID melalui
+halaman daftar karena backend belum menyediakan GET detail audit. ID yang
+tidak ditemukan menghasilkan tampilan kosong/error, bukan data buatan.
+SSE dan keputusan persetujuan menyegarkan cache audit. Pemuatan dapat
+dibatalkan ketika berpindah dari tab aktivitas.
 
 ## Build Android dan push FCM
 
