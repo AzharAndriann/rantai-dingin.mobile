@@ -161,12 +161,14 @@ export default function Chat() {
           keyboardShouldPersistTaps="handled"
           renderItem={renderMessage}
           ListEmptyComponent={
-            <QueryFeedback
-              loading={history.isPending}
-              error={history.error}
-              empty="Tanyakan kondisi ruang, prioritas batch, atau rekomendasi tindakan."
-              retry={history.refetch}
-            />
+            <View>
+              <QueryFeedback
+                loading={history.isPending}
+                error={history.error}
+                empty="Tanyakan kondisi ruang, prioritas batch, atau rekomendasi tindakan."
+                retry={history.refetch}
+              />
+            </View>
           }
           ListFooterComponent={
             <ListFooter
