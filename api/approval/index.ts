@@ -1,9 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { axiosClient } from '@/lib/axiosClient';
 import { useAuth } from '@/lib/auth';
 import { apiRequest, checkedListPage } from '../request';
 import type { ApiListResponse } from '../base';
-import type { Approval, ApprovalDetail, ApprovalQuery } from './types';
+import type { Approval, ApprovalDetail, ApprovalQuery, ApprovalDecisionPayload } from './types';
 
 export const getApprovals = async (query: ApprovalQuery, signal?: AbortSignal) =>
   checkedListPage(
@@ -18,6 +18,7 @@ export const getApprovalDetail = (id: string, signal?: AbortSignal) =>
   );
 
 export const useApprovalModule = () => {
+  const client = useQueryClient();
   const userId = useAuth((state) => state.session?.user.id);
   const useListApprovals = (query: ApprovalQuery, enabled = true) =>
     useQuery({
@@ -33,5 +34,48 @@ export const useApprovalModule = () => {
       enabled: !!userId && !!id && enabled,
       refetchInterval: (query) => (query.state.data?.status === 'APPROVED' ? 2_000 : 30_000),
     });
-  return { useListApprovals, useDetailApproval };
+  const refreshDecision = () =>
+    Promise.all(
+      [
+        'approval/list',
+        'approval/detail',
+        'approvals',
+        'batch/list',
+        'batch/detail',
+        'batches',
+        'offer/list',
+        'offer/detail',
+        'offers',
+        'email-deliveries',
+        'room/list',
+        'rooms',
+        'room-readings',
+        'activity',
+        'activity/source',
+        'activity/detail',
+        'notifications',
+      ].map((key) => client.invalidateQueries({ queryKey: [key] })),
+    );
+
+  const useDecideApproval = (id: string) =>
+    useMutation({
+      mutationKey: ['approval/decision', userId, id],
+      mutationFn: (payload: ApprovalDecisionPayload) =>
+        apiRequest(() =>
+          axiosClient.post<Approval>(
+            '/api/approvals/' + encodeURIComponent(id) + '/' + payload.decision,
+            payload.decision === 'reject' ? { reason: payload.reason?.trim() } : {},
+            { timeout: 150_000 },
+          ),
+        ),
+      retry: false,
+      onSuccess: async (result) => {
+        client.setQueryData<ApprovalDetail>(['approval/detail', userId, id], (current) =>
+          current ? { ...current, ...result } : current,
+        );
+        await refreshDecision();
+      },
+      onError: () => refreshDecision(),
+    });
+  return { useListApprovals, useDetailApproval, useDecideApproval };
 };

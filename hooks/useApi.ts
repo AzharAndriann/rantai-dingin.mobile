@@ -76,33 +76,6 @@ export function useApiPages<T>(key: string, path: string, enabled = true) {
 
 export const useBatches = () => useApiPages<Batch>('batches', '/api/batches?status=IN_STORAGE');
 
-export function useDecideApproval() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      id,
-      decision,
-      reason,
-    }: {
-      id: string;
-      decision: 'approve' | 'reject';
-      reason?: string;
-    }) =>
-      api(`/api/approvals/${encodeURIComponent(id)}/${decision}`, {
-        method: 'POST',
-        body: JSON.stringify(decision === 'reject' ? { reason } : {}),
-      }),
-    onSuccess: async () => {
-      await Promise.all(
-        ['batches', 'activity', 'rooms', 'room-readings'].map((key) =>
-          client.invalidateQueries({ queryKey: [key] }),
-        ),
-      );
-    },
-    onSettled: () => client.invalidateQueries({ queryKey: ['approvals'] }),
-  });
-}
-
 type NotificationPage = {
   data: AppNotification[];
   meta: { total: number; total_page: number; page: number; page_size: number };

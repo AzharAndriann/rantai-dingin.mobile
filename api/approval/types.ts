@@ -10,6 +10,11 @@ export const APPROVAL_STATUS_LABELS = {
 export type ApprovalStatus = keyof typeof APPROVAL_STATUS_LABELS;
 export type ApprovalQuery = ApiQuery;
 
+export interface ApprovalDecisionPayload {
+  decision: 'approve' | 'reject';
+  reason?: string;
+}
+
 export interface Approval {
   id: string;
   coop_id: string;

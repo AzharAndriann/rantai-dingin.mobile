@@ -135,6 +135,15 @@ eskalasi, dan recovery. Data JSON sensitif disamarkan pada tampilan.
 MANAGER dan STAFF dapat membaca sesuai izin API; keputusan khusus MANAGER.
 Status APPROVED dimuat ulang setiap 2 detik sampai server memperbarui hasilnya.
 
+Issue #15 memindahkan keputusan ke detail dan menampilkan konfirmasi sebelum
+approve/reject. Penolakan memerlukan alasan 3–2000 karakter. Klik ganda dibatasi
+selama request berjalan dan mutasi tidak di-retry otomatis. HTTP 409 memuat ulang
+detail/daftar; kegagalan jaringan yang membuat hasil tidak pasti meminta cek
+status sebelum keputusan bisa dicoba lagi. Setelah keputusan, cache persetujuan,
+batch, stok, ruang, aktivitas, penawaran, dan pengiriman diinvalida­si. EXECUTED
+untuk kirim_penawaran dijelaskan sebagai pekerjaan email tersimpan, bukan bukti
+email sudah diterima pembeli. STAFF tetap hanya membaca detail dan hasil.
+
 ## Chat AI untuk MANAGER
 
 Struktur fitur mengikuti modul buyer/batch dari ehancup:

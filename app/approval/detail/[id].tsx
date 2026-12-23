@@ -2,6 +2,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams, usePathname } from 'expo-router';
 import { useApprovalModule } from '@/api/approval';
 import { ApprovalStatusBadge } from '@/components/ApprovalStatusBadge';
+import { ApprovalDecision } from '@/components/ApprovalDecision';
 import { DetailItem, DetailJson, DetailSection, displayDateTime } from '@/components/DetailSection';
 import { QueryFeedback } from '@/components/QueryFeedback';
 import { rupiah } from '@/lib/format';
@@ -93,6 +94,11 @@ export default function ApprovalDetailScreen() {
           )}
         </DetailSection>
       )}
+      <ApprovalDecision
+        item={item}
+        disabled={detail.isError || detail.isFetching}
+        refresh={detail.refetch}
+      />
       <DetailJson title="Parameter usulan" value={item.proposed_params} />
       {item.final_params && (
         <DetailJson title="Parameter yang disetujui" value={item.final_params} />

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
-import { usePathname } from 'expo-router';
+import { useFocusEffect, usePathname } from 'expo-router';
 import { useApprovalModule } from '@/api/approval';
 import {
   APPROVAL_STATUS_LABELS,
@@ -17,6 +17,11 @@ export default function Approvals() {
   const [query, setQuery] = useState<ApprovalQuery>({ page: 1, page_size: 20, search: 'PENDING' });
   const { useListApprovals } = useApprovalModule();
   const list = useListApprovals(query, usePathname() === '/persetujuan');
+  useFocusEffect(
+    useCallback(() => {
+      setQuery((current) => (current.page === 1 ? current : { ...current, page: 1 }));
+    }, []),
+  );
   const options = [['ALL', 'Semua'], ...Object.entries(APPROVAL_STATUS_LABELS)] as [
     ApprovalStatus | 'ALL',
     string,
