@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -42,6 +42,7 @@ export default function Chat() {
   const [confirmClear, setConfirmClear] = useState(false);
   const [message, setMessage] = useState('');
   const [retryPayload, setRetryPayload] = useState<SendChatPayload | null>(null);
+  const sending = useRef(false);
   const acceptedId = send.data && 'job_id' in send.data ? send.data.job_id : undefined;
   const job = useDetailJob(acceptedId, focused);
   const pendingJob = jobs.data?.find((item) => item.id !== acceptedId && isChatJobActive(item));
@@ -104,7 +105,8 @@ export default function Chat() {
   messages.sort((a, b) => b.created_at.localeCompare(a.created_at));
 
   const submit = () => {
-    if (!canSend || (!message.trim() && !retryPayload)) return;
+    if (!canSend || sending.current || (!message.trim() && !retryPayload)) return;
+    sending.current = true;
     const payload = retryPayload ?? {
       message: message.trim(),
       idempotency_key:
@@ -119,6 +121,9 @@ export default function Chat() {
       },
       onError: (error) => {
         if (!(error instanceof ChatApiError) || !error.uncertain) setRetryPayload(null);
+      },
+      onSettled: () => {
+        sending.current = false;
       },
     });
   };

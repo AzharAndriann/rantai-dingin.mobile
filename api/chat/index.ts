@@ -1,8 +1,13 @@
-import { isAxiosError, type AxiosResponse } from 'axios';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { axiosClient } from '@/lib/axiosClient';
-import { expireSession, useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth';
+import {
+  apiRequest as chatRequest,
+  checkedListPage as checkedPage,
+  ApiRequestError as ChatApiError,
+} from '../request';
+import { checkedChatJob, checkedSendResponse } from './contract';
 import type { ApiListResponse } from '../base';
 import type {
   ChatJob,
@@ -13,58 +18,7 @@ import type {
   SendChatResponse,
 } from './types';
 
-export class ChatApiError extends Error {
-  constructor(
-    message: string,
-    public readonly status?: number,
-  ) {
-    super(message);
-  }
-
-  get uncertain() {
-    return this.status === undefined || this.status === 408 || this.status >= 500;
-  }
-}
-
-async function chatRequest<T>(request: () => Promise<AxiosResponse<T>>): Promise<T> {
-  const token = useAuth.getState().session?.token;
-  try {
-    return (await request()).data;
-  } catch (error) {
-    if (!isAxiosError<{ error?: string }>(error)) throw error;
-    const status = error.response?.status;
-    if (status === 401 && token) expireSession(token);
-    const message = error.response?.data?.error;
-    throw new ChatApiError(
-      typeof message === 'string'
-        ? message
-        : status === 403
-          ? 'Chat agen hanya tersedia untuk manajer.'
-          : status
-            ? 'Permintaan chat gagal. Silakan coba lagi.'
-            : 'Koneksi terputus atau melewati batas waktu. Periksa koneksi lalu coba lagi.',
-      status,
-    );
-  }
-}
-
-function checkedPage<T>(response: ApiListResponse<T>, requestedPage: number) {
-  const meta = response?.meta;
-  if (
-    !Array.isArray(response?.data) ||
-    !meta ||
-    meta.page !== requestedPage ||
-    !Number.isSafeInteger(meta.total) ||
-    meta.total < 0 ||
-    !Number.isSafeInteger(meta.total_page) ||
-    meta.total_page < 0 ||
-    !Number.isSafeInteger(meta.page_size) ||
-    meta.page_size < 1 ||
-    meta.total_page !== Math.ceil(meta.total / meta.page_size)
-  )
-    throw new ChatApiError('Respons chat tidak sesuai kontrak backend.', 502);
-  return response;
-}
+export { ApiRequestError as ChatApiError } from '../request';
 
 export const isChatJobActive = (job: ChatJob) => ['QUEUED', 'RUNNING'].includes(job.status);
 
@@ -77,18 +31,23 @@ export const getChatMessages = async (query: ChatQuery, signal?: AbortSignal) =>
     query.page ?? 1,
   );
 
-export const sendChatMessage = (payload: SendChatPayload): Promise<SendChatResponse> =>
-  chatRequest(() =>
-    axiosClient.post<SendChatResponse>(
+export const sendChatMessage = async (payload: SendChatPayload): Promise<SendChatResponse> => {
+  const response = await chatRequest(() =>
+    axiosClient.post<unknown>(
       '/api/chat',
       { message: payload.message, async: true },
       { headers: { 'Idempotency-Key': payload.idempotency_key }, timeout: 30_000 },
     ),
   );
+  return checkedSendResponse(response);
+};
 
-export const getChatJob = (id: string, signal?: AbortSignal): Promise<ChatJob> =>
-  chatRequest(() =>
-    axiosClient.get<ChatJob>('/api/agent-jobs/' + encodeURIComponent(id), { signal }),
+export const getChatJob = async (id: string, signal?: AbortSignal): Promise<ChatJob> =>
+  checkedChatJob(
+    await chatRequest(() =>
+      axiosClient.get<unknown>('/api/agent-jobs/' + encodeURIComponent(id), { signal }),
+    ),
+    id,
   );
 
 export const clearChatHistory = (): Promise<ClearChatResponse> =>
@@ -109,7 +68,11 @@ export async function getRecentChatJobs(userId: string, signal?: AbortSignal): P
       ),
       page,
     );
-    jobs.push(...response.data.filter((job) => job.kind === 'CHAT' && job.requester_id === userId));
+    jobs.push(
+      ...response.data
+        .map((job) => checkedChatJob(job))
+        .filter((job) => job.kind === 'CHAT' && job.requester_id === userId),
+    );
     if (jobs.length >= 20 || response.meta.page >= response.meta.total_page)
       return jobs.slice(0, 20);
     if (!response.data.length) throw new ChatApiError('Daftar pekerjaan AI tidak lengkap.', 502);
@@ -131,7 +94,14 @@ export async function refreshChatEffects(client: QueryClient) {
       'rooms',
       'room-readings',
       'approvals',
+      'approval/list',
+      'approval/detail',
+      'offers',
+      'offer/list',
+      'offer/detail',
       'activity',
+      'activity/source',
+      'activity/detail',
       'notifications',
     ].map((key) => client.invalidateQueries({ queryKey: [key] })),
   );
@@ -160,7 +130,7 @@ export const useChatModule = () => {
       queryFn: ({ signal }) => getRecentChatJobs(userId!, signal),
       enabled: manager && !!userId && enabled,
       refetchOnMount: 'always',
-      refetchInterval: (query) => (query.state.data?.some(isChatJobActive) ? 2_000 : 15_000),
+      refetchInterval: (query) => (query.state.data?.some(isChatJobActive) ? 2_000 : false),
     });
 
   const useDetailJob = (id: string | undefined, enabled = true) =>

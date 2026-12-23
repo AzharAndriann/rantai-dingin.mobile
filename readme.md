@@ -171,8 +171,8 @@ Pesan dalam antrean dapat dibatalkan; pekerjaan RUNNING tidak dapat dibatalkan.
 
 Saat membuka layar kembali, aplikasi memuat 20 pekerjaan CHAT terbaru milik user
 untuk melanjutkan pemantauan dan menampilkan kegagalan terakhir. Pekerjaan SYSTEM
-tidak ditampilkan dalam percakapan. Daftar pekerjaan dimuat berkala setiap 15
-detik saat tidak ada pekerjaan aktif dan 2 detik saat ada antrean. Polling aktif
+tidak ditampilkan dalam percakapan. Daftar pekerjaan dimuat ulang saat layar dibuka
+dan setiap 2 detik saat ada antrean; polling berhenti saat semuanya terminal. Polling aktif
 hanya pada layar chat, berhenti saat aplikasi di background, dan dilengkapi SSE
 `agent.job_updated`, `agent.finished`, dan `agent.failed`.
 
@@ -181,6 +181,12 @@ key yang sama; aplikasi tidak otomatis membuat permintaan AI baru. Setelah
 pesan diterima, kegagalan mengambil status menyediakan tombol **Periksa status
 lagi**. Retry status tidak mengirim ulang pesan. Pekerjaan FAILED ditampilkan
 sebagai error dan tidak otomatis dieksekusi ulang. Status 401 mengakhiri sesi.
+
+Issue #16 juga memvalidasi bentuk respons langsung, job_id, identitas pekerjaan,
+status, dan hasil terminal sebelum ditampilkan. Respons rusak dianggap hasil
+belum pasti sehingga retry tetap memakai pesan dan kunci yang sama. Klik kirim
+ganda ditahan langsung sebelum render berikutnya. Pembaruan hasil agen turut
+menyegarkan modul persetujuan dan penawaran.
 
 Backend perlu `GEMINI_API_KEY`, `GEMINI_MODEL` yang tersedia untuk akun, dan
 `AGENT_ENABLED=true`; key Gemini tetap di backend. Mobile hanya membutuhkan
