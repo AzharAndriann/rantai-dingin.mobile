@@ -23,8 +23,8 @@ export default function NewOffer() {
     if (lock.current || uncertain) return;
     const amount = Number(price);
     if (
-      !batch ||
-      !buyer ||
+      !options.data?.batches.some((item) => item.id === batch && item.status === 'IN_STORAGE') ||
+      !options.data?.buyers.some((item) => item.id === buyer) ||
       !Number.isSafeInteger(amount) ||
       amount <= 0 ||
       amount > 100000000 ||
@@ -63,6 +63,16 @@ export default function NewOffer() {
         />
       ) : (
         <View className="gap-4">
+          {(!options.data.batches.length || !options.data.buyers.length) && (
+            <Text className="text-amber-700">
+              Siapkan minimal satu batch aktif dan satu pembeli sebelum membuat penawaran.
+            </Text>
+          )}
+          {options.error && (
+            <Text accessibilityRole="alert" className="text-red-600">
+              Pilihan gagal diperbarui: {options.error.message}
+            </Text>
+          )}
           <SelectField
             label="Batch aktif"
             value={batch}
@@ -123,7 +133,12 @@ export default function NewOffer() {
           )}
           <FeatureButton
             label={save.isPending ? 'Menyimpan…' : 'Simpan draf'}
-            disabled={save.isPending || uncertain}
+            disabled={
+              save.isPending ||
+              uncertain ||
+              !options.data.batches.length ||
+              !options.data.buyers.length
+            }
             onPress={() => {
               void submit();
             }}

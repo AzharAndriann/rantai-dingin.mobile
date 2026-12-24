@@ -3,6 +3,9 @@ import { axiosClient } from '@/lib/axiosClient';
 import { useAuth } from '@/lib/auth';
 import { apiRequest, ApiRequestError } from '../request';
 import { resourcePage, refreshWorkspace, useResourceModule } from '../resource';
+import { accessConfig } from '../access';
+import { checkedApproval } from '../approval/validation';
+import { checkedOffer, checkedOfferInput } from './validation';
 import type { Approval } from '../approval/types';
 import type { Batch } from '../batch/types';
 import type { Buyer } from '../buyer/types';
@@ -31,8 +34,32 @@ async function allOptions<T extends { id: string }>(
     if (!result.data.length) throw new ApiRequestError('Halaman pilihan tidak lengkap.', 502);
   }
 }
+export const saveOfferDraft = (input: { id?: string; values: OfferPayload }) => {
+  const config = accessConfig();
+  if (input.id) throw new ApiRequestError('Buat draf baru untuk mengganti penawaran.', 400);
+  const values = checkedOfferInput(input.values);
+  return apiRequest(() => axiosClient.post<OfferDetail>('/api/offers', values, config)).then(
+    (item) => checkedOffer(item, 'write'),
+  );
+};
+export const requestOfferSend = (input: { id: string; reason: string }) => {
+  const config = accessConfig();
+  const reason = input.reason.trim();
+  if (reason.length < 5 || reason.length > 2000)
+    throw new ApiRequestError('Alasan pengiriman harus 5–2000 karakter.', 400);
+  return apiRequest(() =>
+    axiosClient.post<Approval>(
+      '/api/offers/' + encodeURIComponent(input.id) + '/request-send',
+      { reason },
+      config,
+    ),
+  ).then(checkedApproval);
+};
 export const useOfferModule = () => {
-  const resource = useResourceModule<OfferDetail, OfferPayload>('offer', '/api/offers');
+  const resource = useResourceModule<OfferDetail, OfferPayload>('offer', '/api/offers', {
+    validate: checkedOffer,
+    save: saveOfferDraft,
+  });
   const client = useQueryClient();
   const id = useAuth((state) => state.session?.user.id);
   const manager = useAuth((state) => state.session?.user.role === 'MANAGER');
@@ -50,13 +77,7 @@ export const useOfferModule = () => {
     });
   const useRequestSend = () =>
     useMutation({
-      mutationFn: (input: { id: string; reason: string }) =>
-        apiRequest(() =>
-          axiosClient.post<Approval>(
-            '/api/offers/' + encodeURIComponent(input.id) + '/request-send',
-            { reason: input.reason },
-          ),
-        ),
+      mutationFn: requestOfferSend,
       retry: false,
       onSuccess: () => refreshWorkspace(client, 'offer'),
     });
