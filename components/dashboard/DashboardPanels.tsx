@@ -17,10 +17,13 @@ export function DashboardPanel({
   action?: ReactNode;
 }) {
   return (
-    <View className="rounded-2xl border border-[#e1e9e5] bg-white p-5" style={{ minWidth: 0 }}>
-      <View className="mb-5 flex-row flex-wrap items-center justify-between gap-3">
+    <View
+      className="rounded-2xl border border-[#e2e9e4] bg-white p-5 md:p-6"
+      style={{ minWidth: 0 }}
+    >
+      <View className="mb-5 flex-row flex-wrap items-center justify-between gap-3 border-b border-[#edf1ed] pb-4">
         <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0 }}>
-          <Text accessibilityRole="header" className="text-lg font-bold text-[#183e32]">
+          <Text accessibilityRole="header" className="text-base font-bold text-[#244638]">
             {title}
           </Text>
           <Text className="mt-1 text-xs leading-5 text-slate-500">{subtitle}</Text>
@@ -37,11 +40,11 @@ export function RiskBatches({ batches }: { batches: DashboardOverview['top_risk_
   const wide = panelWidth >= 480;
   return (
     <DashboardPanel
-      title="Prioritas penanganan"
-      subtitle="Hingga 5 batch dengan estimasi umur simpan terpendek"
+      title="Prioritas batch"
+      subtitle="Dahulukan batch dengan estimasi sisa umur simpan terpendek."
       action={
         <Pressable accessibilityRole="button" onPress={() => router.push('/batch')}>
-          <Text className="py-2 text-sm font-semibold text-[#19624c]">Lihat stok →</Text>
+          <Text className="py-2 text-xs font-semibold text-[#19624c]">Lihat stok →</Text>
         </Pressable>
       }
     >
@@ -63,7 +66,7 @@ export function RiskBatches({ batches }: { batches: DashboardOverview['top_risk_
               </Text>
             </View>
           )}
-          {batches.map((batch) => {
+          {batches.map((batch, index) => {
             const hours = batch.remaining_hours;
             const urgent = hours !== null && hours <= 12;
             return (
@@ -72,8 +75,19 @@ export function RiskBatches({ batches }: { batches: DashboardOverview['top_risk_
                 accessibilityRole="button"
                 accessibilityLabel={'Buka batch ' + batch.code}
                 onPress={() => router.push('/batch/detail/' + encodeURIComponent(batch.id))}
-                className="flex-row flex-wrap items-center gap-3 border-b border-slate-100 py-4"
+                className="flex-row flex-wrap items-center gap-3 border-b border-[#f0f3ee] py-4 active:bg-[#f6f9f4]"
               >
+                <View
+                  className="h-9 w-9 items-center justify-center rounded-xl"
+                  style={{ backgroundColor: urgent ? '#fbf1e3' : '#edf3eb' }}
+                >
+                  <Text
+                    className="text-xs font-bold"
+                    style={{ color: urgent ? '#b17d36' : '#74916f' }}
+                  >
+                    {String(index + 1).padStart(2, '0')}
+                  </Text>
+                </View>
                 <View
                   className="gap-1"
                   style={{ flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 0 }}
@@ -93,7 +107,7 @@ export function RiskBatches({ batches }: { batches: DashboardOverview['top_risk_
                 )}
                 <View
                   className={
-                    'w-24 rounded-lg px-2 py-2 ' + (urgent ? 'bg-orange-50' : 'bg-emerald-50')
+                    'w-24 gap-1 rounded-xl px-2 py-2 ' + (urgent ? 'bg-[#fcf2e3]' : 'bg-[#edf5ec]')
                   }
                 >
                   <Text
@@ -106,6 +120,12 @@ export function RiskBatches({ batches }: { batches: DashboardOverview['top_risk_
                       ? 'Belum dihitung'
                       : Math.max(0, hours).toLocaleString('id-ID', { maximumFractionDigits: 1 }) +
                         ' jam'}
+                  </Text>
+                  <Text
+                    className="text-center text-[9px] font-medium"
+                    style={{ color: urgent ? '#b18852' : '#799570' }}
+                  >
+                    {urgent ? 'Prioritaskan' : 'Estimasi sisa'}
                   </Text>
                 </View>
               </Pressable>
@@ -130,7 +150,7 @@ export function StockComposition({ stock }: { stock: DashboardOverview['stock_by
   return (
     <DashboardPanel
       title="Komposisi stok"
-      subtitle="Berat ikan dalam penyimpanan, berdasarkan jenis"
+      subtitle="Sebaran berat ikan yang masih berada di penyimpanan."
     >
       {!sorted.length ? (
         <Text className="py-6 text-center text-sm text-slate-500">
@@ -138,7 +158,18 @@ export function StockComposition({ stock }: { stock: DashboardOverview['stock_by
         </Text>
       ) : (
         <View className="gap-5">
-          {(all ? sorted : sorted.slice(0, 6)).map((item) => {
+          <View className="flex-row flex-wrap items-end justify-between gap-3 rounded-xl bg-[#f3f7ef] p-4">
+            <View className="gap-1">
+              <Text className="text-[10px] font-semibold uppercase tracking-widest text-[#7c8e73]">
+                TOTAL STOK
+              </Text>
+              <Text className="text-2xl font-bold text-[#31513a]">
+                {total.toLocaleString('id-ID', { maximumFractionDigits: 1 })} kg
+              </Text>
+            </View>
+            <Text className="text-xs text-[#83907b]">{sorted.length} jenis ikan</Text>
+          </View>
+          {(all ? sorted : sorted.slice(0, 6)).map((item, index) => {
             const share =
               total > 0 ? Math.max(0, Math.min(100, (item.weight_kg / total) * 100)) : 0;
             return (
@@ -158,11 +189,21 @@ export function StockComposition({ stock }: { stock: DashboardOverview['stock_by
                   accessibilityRole="progressbar"
                   accessibilityLabel={'Porsi stok ' + item.species_name}
                   accessibilityValue={{ min: 0, max: 100, now: share }}
-                  className="h-2 overflow-hidden rounded-full bg-[#edf3ef]"
+                  className="h-1.5 overflow-hidden rounded-full bg-[#edf3e9]"
                 >
                   <View
-                    style={{ width: share + '%' }}
-                    className="h-full rounded-full bg-[#30765a]"
+                    style={{
+                      width: (share + '%') as `${number}%`,
+                      backgroundColor: [
+                        '#63865c',
+                        '#a0b18b',
+                        '#bfab75',
+                        '#7e9c94',
+                        '#a6b59d',
+                        '#c4cbb9',
+                      ][index % 6],
+                    }}
+                    className="h-full rounded-full"
                   />
                 </View>
               </View>
@@ -197,12 +238,15 @@ export function RoomOverview({ rooms }: { rooms: DashboardRoom[] }) {
     [rooms],
   );
   return (
-    <DashboardPanel title="Kondisi ruang" subtitle="Status terakhir dan bacaan sensor terbaru">
+    <DashboardPanel
+      title="Ruang pendingin"
+      subtitle="Bacaan terakhir dari setiap ruang penyimpanan."
+    >
       {!sorted.length ? (
         <Text className="py-6 text-center text-sm text-slate-500">Belum ada ruang pendingin.</Text>
       ) : (
         <View className="gap-3">
-          {(all ? sorted : sorted.slice(0, 6)).map((room) => {
+          {(all ? sorted : sorted.slice(0, 3)).map((room) => {
             const tone = roomTone[room.status];
             return (
               <Pressable
@@ -210,7 +254,7 @@ export function RoomOverview({ rooms }: { rooms: DashboardRoom[] }) {
                 accessibilityRole="button"
                 accessibilityLabel={'Lihat riwayat suhu ' + room.name}
                 onPress={() => router.push('/room/' + encodeURIComponent(room.id))}
-                className="gap-3 rounded-xl border border-slate-100 p-4"
+                className="gap-3 rounded-2xl border border-[#e8eee7] bg-[#f8faf6] p-4 active:bg-[#edf3e8]"
               >
                 <View className="flex-row items-center justify-between gap-3">
                   <View className="flex-1 flex-row items-center gap-2" style={{ minWidth: 0 }}>
@@ -231,7 +275,7 @@ export function RoomOverview({ rooms }: { rooms: DashboardRoom[] }) {
                   </Text>
                 </View>
                 <View className="flex-row flex-wrap items-end justify-between gap-2">
-                  <Text className="text-2xl font-bold text-[#183e32]">
+                  <Text className="text-3xl font-bold tracking-tight text-[#244638]">
                     {room.latest_reading
                       ? room.latest_reading.temp_c.toLocaleString('id-ID', {
                           maximumFractionDigits: 1,
@@ -255,9 +299,9 @@ export function RoomOverview({ rooms }: { rooms: DashboardRoom[] }) {
               </Pressable>
             );
           })}
-          {sorted.length > 6 && (
+          {sorted.length > 3 && (
             <Pressable accessibilityRole="button" onPress={() => setAll((value) => !value)}>
-              <Text className="py-2 text-sm font-semibold text-[#19624c]">
+              <Text className="py-2 text-xs font-semibold text-[#19624c]">
                 {all ? 'Tampilkan ringkas' : 'Lihat semua ruang (' + sorted.length + ')'}
               </Text>
             </Pressable>

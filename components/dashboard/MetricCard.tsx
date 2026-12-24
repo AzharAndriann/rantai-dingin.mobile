@@ -19,34 +19,65 @@ export function MetricCard({
   columns: 1 | 2 | 4;
   onPress?: () => void;
 }) {
+  const featured = tone === 'green';
   const colors = {
-    green: { tint: '#19624c', background: '#e9f4ee' },
-    blue: { tint: '#286386', background: '#eaf3f9' },
-    amber: { tint: '#a36a14', background: '#fcf2de' },
-    slate: { tint: '#626d78', background: '#eef1f5' },
+    green: { tint: '#ffffff', background: '#ffffff18' },
+    blue: { tint: '#34738f', background: '#ebf3f9' },
+    amber: { tint: '#a9762f', background: '#fcf2df' },
+    slate: { tint: '#78649c', background: '#f1edf7' },
   }[tone];
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={label + ': ' + value + '. ' + description}
       onPress={onPress}
       disabled={!onPress}
-      className="gap-3 rounded-2xl border border-[#e1e9e5] bg-white p-5"
+      className="gap-4 rounded-2xl border p-4 md:p-5"
       style={{
-        flexBasis: columns === 4 ? '22%' : columns === 2 ? '45%' : '100%',
+        flexBasis: columns === 4 ? '22%' : columns === 2 ? '44%' : '100%',
         flexGrow: 1,
         minWidth: 0,
+        backgroundColor: featured ? '#1d654f' : '#ffffff',
+        borderColor: featured ? '#1d654f' : '#e2e9e4',
       }}
     >
-      <View className="flex-row items-center justify-between gap-2">
-        <Text className="flex-1 text-sm font-medium text-slate-500">{label}</Text>
-        <View style={{ backgroundColor: colors.background }} className="rounded-xl p-2.5">
-          <Ionicons name={icon} size={20} color={colors.tint} />
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
+        <View
+          className="h-10 w-10 items-center justify-center rounded-xl"
+          style={{ backgroundColor: colors.background }}
+        >
+          <Ionicons name={icon} size={21} color={colors.tint} />
         </View>
+        {onPress && (
+          <Ionicons
+            name="arrow-up-outline"
+            size={16}
+            color={featured ? '#c5e4d4' : '#9daaa2'}
+            style={{ transform: [{ rotate: '45deg' }] }}
+          />
+        )}
       </View>
-      <Text className="text-3xl font-bold tracking-tight text-[#183e32]">{value}</Text>
-      <View className="flex-row items-center gap-2">
-        <Text className="flex-1 text-xs leading-5 text-slate-500">{description}</Text>
-        {onPress && <Ionicons name="arrow-forward" size={16} color={colors.tint} />}
+      <View className="gap-1.5">
+        <Text
+          className="text-xs font-medium leading-5"
+          style={{ color: featured ? '#d0e7db' : '#78857d' }}
+        >
+          {label}
+        </Text>
+        <Text
+          className="text-3xl font-bold tracking-tight"
+          style={{ color: featured ? '#ffffff' : '#1c3c30' }}
+        >
+          {value}
+        </Text>
+      </View>
+      <View
+        className="border-t pt-3"
+        style={{ borderTopColor: featured ? '#ffffff24' : '#edf1ee' }}
+      >
+        <Text className="text-xs leading-5" style={{ color: featured ? '#c5e0d2' : '#8b968f' }}>
+          {description}
+        </Text>
       </View>
     </Pressable>
   );
