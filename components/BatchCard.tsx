@@ -1,7 +1,8 @@
 import { Text, TouchableOpacity, View } from 'react-native';
 import { cn } from '@/lib/cn';
 import { BatchPhoto } from './BatchPhoto';
-import { Batch } from '@/api/batch/types';
+import { BATCH_STATUS_LABELS, type Batch } from '@/api/batch/types';
+import { displayDateTime } from './DetailSection';
 import { Ionicons } from '@expo/vector-icons';
 
 const confidenceLabels = { HIGH: 'Tinggi', MEDIUM: 'Sedang', LOW: 'Rendah' };
@@ -12,17 +13,21 @@ interface BatchCardProps {
 }
 
 export function BatchCard({ batch, onDetail }: BatchCardProps) {
-  const urgent = batch.remaining_hours !== null && batch.remaining_hours <= 12;
+  const active = batch.status === 'IN_STORAGE';
+  const urgent = active && batch.remaining_hours !== null && batch.remaining_hours <= 12;
   return (
     <View className="mb-3 rounded-2xl border border-slate-200 bg-white p-4">
       <View className="flex-row items-center justify-between gap-3">
         <Text className="flex-1 text-lg font-semibold text-slate-900">{batch.code}</Text>
-        {batch.priority_rank !== null && (
+        {active && batch.priority_rank !== null && (
           <Text className="rounded-lg bg-sky-50 px-2 py-1 text-xs font-semibold text-sky-700">
             Prioritas #{batch.priority_rank}
           </Text>
         )}
       </View>
+      <Text className="mt-2 self-start rounded-lg bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">
+        {BATCH_STATUS_LABELS[batch.status]}
+      </Text>
       <Text className="mt-1 text-slate-500">
         {batch.species.name} · {batch.room.name}
       </Text>
@@ -38,12 +43,17 @@ export function BatchCard({ batch, onDetail }: BatchCardProps) {
           <Text
             className={cn('mt-1 text-xl font-bold', urgent ? 'text-red-600' : 'text-slate-800')}
           >
-            {batch.remaining_hours === null
-              ? 'Belum dihitung'
-              : `${Math.max(0, batch.remaining_hours).toFixed(1)} jam`}
+            {!active
+              ? 'Batch tidak aktif'
+              : batch.remaining_hours === null
+                ? 'Belum dihitung'
+                : `${Math.max(0, batch.remaining_hours).toFixed(1)} jam`}
           </Text>
         </View>
       </View>
+      <Text className="mt-3 text-xs text-slate-500">
+        Diterima: {displayDateTime(batch.received_at)}
+      </Text>
       <Text className="mt-4 text-xs text-slate-500">
         Keyakinan estimasi: {confidenceLabels[batch.confidence]} · Nelayan: {batch.fisherman_name}
       </Text>
@@ -53,17 +63,9 @@ export function BatchCard({ batch, onDetail }: BatchCardProps) {
           onPress={() => onDetail(batch)}
           className="flex-row items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-2"
         >
-          <Ionicons
-            name="eye-outline"
-            size={16}
-            color="#d97706"
-          />
-          <Text className="text-sm font-medium text-amber-700">
-            Lihat detail
-          </Text>
+          <Ionicons name="eye-outline" size={16} color="#d97706" />
+          <Text className="text-sm font-medium text-amber-700">Lihat detail</Text>
         </TouchableOpacity>
-
-        
       </View>
     </View>
   );

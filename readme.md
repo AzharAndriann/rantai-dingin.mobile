@@ -109,7 +109,7 @@ Suhu terbaru diambil dari `room.readings[0].temp_c`, bukan field `lastTempC` pad
 | Login                | `POST /api/auth/login` → `{ token, user: { id, name, role, coop_id } }`                  |
 | Ruang                | `GET /api/rooms`                                                                         |
 | Grafik               | `GET /api/rooms/:id/readings?take=2000` (default 24 jam)                                 |
-| Batch tersimpan      | `GET /api/batches?status=IN_STORAGE&take=50&skip=0`                                      |
+| Daftar batch         | `GET /api/batches?page=1&page_size=100&search=...`                                       |
 | Referensi jenis ikan | `GET /api/batches/species`                                                               |
 | Tambah batch         | `POST /api/batches`                                                                      |
 | Foto                 | `POST /api/batches/photo-upload`, `PUT` ke URL penyimpanan, `GET /api/batches/:id/photo` |
@@ -123,6 +123,39 @@ Suhu terbaru diambil dari `room.readings[0].temp_c`, bukan field `lastTempC` pad
 Daftar bertahap menyediakan tombol **Muat lebih banyak**. Grafik dibatasi 2.000 pembacaan pertama dan
 menampilkan informasi bila masih ada data lain. SSE mengikuti event `temperature`, `notification`,
 `batch.created`, `approval.*`, dan `agent.*`; polling 30 detik menjadi cadangan.
+
+## Pencarian dan filter stok
+
+Issue #10 melengkapi tab Batch dengan pencarian kode/nelayan/jenis ikan/ruang,
+status Semua/IN_STORAGE/SOLD/DISCARDED, pilihan ruang serta jenis ikan dari
+referensi API, dan urutan prioritas, penerimaan terlama/terbaru, umur simpan
+terpendek, berat terbesar/terkecil, atau kode A–Z. Default adalah IN_STORAGE
+dengan prioritas tertinggi. Tekan **Terapkan** atau tombol pencarian keyboard
+setelah mengisi filter; **Reset** mengembalikan pilihan awal. Ringkasan filter
+aktif tetap terlihat ketika panel tambahan ditutup.
+
+Penggantian filter dan urutan mereset halaman ke 1. Ukuran halaman tetap
+10/20/50/100 dengan meta total/total_page/page/page_size dari hasil filter.
+Halaman kosong memberi arahan untuk mengubah atau mereset filter. Kartu batch
+menampilkan status dan waktu penerimaan; batch terjual/dibuang tidak diberi
+peringatan umur simpan aktif.
+
+API backend hanya menerima page/page_size/search. Modul
+`api/batch/stock.ts` memuat seluruh halaman hasil pencarian sebelum filter dan
+sort di `lib/batchFilters.ts`; pagination tampilan dilakukan sesudahnya.
+Filter tidak diterapkan hanya pada halaman pertama. Token pencarian persis
+IN_STORAGE/SOLD/DISCARDED tetap dicocokkan sebagai teks pada kode/nama di FE
+agar tidak tertukar dengan perlakuan status khusus pada search backend.
+Pilihan ruang dan spesies juga dimuat sampai halaman terakhir.
+
+Maksimal 10.000 data per pencarian. Jika lebih, persempit teks pencarian.
+Halaman yang tidak lengkap, ID duplikat, atau perubahan total saat pemuatan
+ditampilkan sebagai kegagalan yang dapat dimuat ulang. Jika refresh gagal
+setelah data lengkap pernah dimuat, hasil lama diberi penanda. Nilai prioritas
+dan umur simpan yang belum dihitung ditempatkan terakhir; tie-break memakai
+waktu penerimaan dan ID agar pagination stabil. Cache mengikuti pengguna,
+memakai pembaruan batch yang sudah tersedia, dan pemuatan dibatalkan saat
+meninggalkan tab. Pengujian runtime/perangkat masih ditunda.
 
 ## Persetujuan
 

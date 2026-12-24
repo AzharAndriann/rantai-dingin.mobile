@@ -1,8 +1,29 @@
 import { axiosClient } from '@/lib/axiosClient';
 import { ApiListResponse, ApiSingleResponse } from '../base';
-import { Batch, BatchPayload, BatchPhoto, BatchQuery, Species, SpeciesQuery } from './types';
+import {
+  Batch,
+  BatchPayload,
+  BatchPhoto,
+  BatchQuery,
+  Species,
+  SpeciesQuery,
+  type StockFilters,
+} from './types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
+import { useEffect } from 'react';
+import { useAuth } from '@/lib/auth';
+import { getStockOptions, getStockSnapshot, stockServerSearch } from './stock';
+
+function useStopInactiveStock(enabled: boolean, search: string, userId: string | undefined) {
+  const client = useQueryClient();
+  useEffect(() => {
+    if (!enabled) {
+      void client.cancelQueries({ queryKey: ['batch/list', 'stock', userId, search], exact: true });
+      void client.cancelQueries({ queryKey: ['batch/filter-options', userId], exact: true });
+    }
+  }, [enabled, search, userId, client]);
+}
 
 // fetch func
 
@@ -29,6 +50,25 @@ export const getBatchPhoto = async (id: string): Promise<ApiSingleResponse<Batch
 // api hook
 export const useBatchModule = () => {
   const queryClient = useQueryClient();
+  const userId = useAuth((state) => state.session?.user.id);
+
+  const useStockBatches = (filters: Pick<StockFilters, 'search' | 'status'>, enabled = true) => {
+    const serverSearch = stockServerSearch(filters.search, filters.status);
+    const result = useQuery({
+      queryKey: ['batch/list', 'stock', userId, serverSearch],
+      queryFn: ({ signal }) => getStockSnapshot(serverSearch, signal),
+      enabled: !!userId && enabled,
+      refetchOnMount: 'always',
+    });
+    useStopInactiveStock(enabled, serverSearch, userId);
+    return result;
+  };
+  const useStockFilterOptions = (enabled = true) =>
+    useQuery({
+      queryKey: ['batch/filter-options', userId],
+      queryFn: ({ signal }) => getStockOptions(signal),
+      enabled: !!userId && enabled,
+    });
 
   const useListSpecies = (query: SpeciesQuery) => {
     const { data, isLoading, isRefetching, refetch, isError, error } = useQuery({
@@ -139,7 +179,7 @@ export const useBatchModule = () => {
         console.log('payload: ', {
           ...batchPayload,
           photo_key: finalPhotoKey,
-        })
+        });
         return response.data;
       },
 
@@ -167,6 +207,8 @@ export const useBatchModule = () => {
   };
 
   return {
+    useStockBatches,
+    useStockFilterOptions,
     useListSpecies,
     useListBatches,
     useDetailBatch,

@@ -6,9 +6,10 @@ import { API_URL } from '@/lib/api';
 import { expireSession, useAuth } from '@/lib/auth';
 
 const eventKeys = {
-  temperature: ['rooms', 'room-readings', 'batches'],
+  temperature: ['rooms', 'room-readings', 'batches', 'batch/list'],
   notification: ['rooms', 'room-readings', 'approvals', 'batches', 'activity', 'notifications'],
-  'batch.created': ['batches', 'activity'],
+  'batch.created': ['batches', 'batch/list', 'activity'],
+  'room.updated': ['rooms', 'room/list', 'batch/filter-options', 'batch/list'],
   'approval.created': ['approvals', 'approval/list', 'approval/detail', 'activity'],
   'approval.executed': [
     'approvals',
