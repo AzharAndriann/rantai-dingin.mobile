@@ -19,7 +19,7 @@ const development = !['preview', 'production'].includes(process.env.EAS_BUILD_PR
 
 const config: ExpoConfig = {
   name: 'SegarLaut',
-  slug: 'segarlaut',
+  slug: 'segar-laut',
   version: '0.1.0',
   scheme: 'segarlaut',
   orientation: 'portrait',
