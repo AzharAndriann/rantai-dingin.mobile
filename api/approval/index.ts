@@ -48,6 +48,8 @@ export const useApprovalModule = () => {
         'offer/detail',
         'offers',
         'email-deliveries',
+        'delivery/list',
+        'delivery/detail',
         'room/list',
         'rooms',
         'room-readings',

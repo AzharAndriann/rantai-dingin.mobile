@@ -30,6 +30,8 @@ function SessionNavigator() {
         <Stack.Protected guard={!!session} redirectTo="login">
           <Stack.Screen name="(app)" />
           <Stack.Protected guard={session?.user.role === 'MANAGER'}>
+            <Stack.Screen name="offers" />
+            <Stack.Screen name="email" />
             <Stack.Screen
               name="activity/detail/[id]"
               options={{

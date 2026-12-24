@@ -6,6 +6,14 @@ import { API_URL } from '@/lib/api';
 import { expireSession, useAuth } from '@/lib/auth';
 
 const eventKeys = {
+  'offer.email_updated': [
+    'offer/list',
+    'offer/detail',
+    'delivery/list',
+    'delivery/detail',
+    'approval/detail',
+    'activity',
+  ],
   temperature: ['rooms', 'room-readings', 'batches', 'batch/list'],
   notification: ['rooms', 'room-readings', 'approvals', 'batches', 'activity', 'notifications'],
   'batch.created': ['batches', 'batch/list', 'activity'],

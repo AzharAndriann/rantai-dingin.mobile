@@ -24,6 +24,8 @@ import {
 } from '@/components/dashboard/DashboardPanels';
 
 const actions = [
+  { label: 'Penawaran', icon: 'pricetags-outline' as const, route: '/offers' },
+  { label: 'Status email', icon: 'mail-outline' as const, route: '/email' },
   { label: 'Tambah batch', icon: 'add-circle-outline' as const, route: '/batch/new' },
   { label: 'Data pembeli', icon: 'people-outline' as const, route: '/(manager)/buyer' },
   { label: 'Chat agen', icon: 'chatbubbles-outline' as const, route: '/chat' },
