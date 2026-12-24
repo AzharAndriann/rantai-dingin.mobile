@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Picker } from '@react-native-picker/picker';
-import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Keyboard, Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
 export function FeatureButton({
   label,
   onPress,
@@ -15,21 +15,23 @@ export function FeatureButton({
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
-      className="items-center rounded-xl bg-[#19624c] px-4 py-3 disabled:opacity-40"
+      accessibilityState={{ disabled }}
+      className="min-h-12 max-w-full shrink items-center justify-center rounded-xl bg-[#19624c] px-4 py-3 disabled:opacity-40"
     >
-      <Text className="font-semibold text-white">{label}</Text>
+      <Text className="shrink text-center font-semibold text-white">{label}</Text>
     </Pressable>
   );
 }
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
   return (
-    <View className="gap-2">
+    <View className="min-w-0 gap-2">
       <Text className="text-sm font-semibold text-slate-700">{label}</Text>
       <TextInput
         accessibilityLabel={label}
         placeholder={label}
         autoCorrect={false}
-        className="min-h-12 rounded-xl border border-slate-200 bg-white px-3 py-3 text-slate-900"
+        className="min-h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-3 text-base text-slate-900"
+        textAlignVertical={props.multiline ? 'top' : 'center'}
         {...props}
       />
     </View>
@@ -47,14 +49,14 @@ export function SelectField({
   onChange: (value: string) => void;
 }) {
   return (
-    <View className="gap-2">
+    <View className="min-w-0 gap-2">
       <Text className="text-sm font-semibold text-slate-700">{label}</Text>
       <View className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <Picker
           accessibilityLabel={label}
           selectedValue={value}
           onValueChange={(next) => onChange(String(next))}
-          style={{ color: '#0f172a' }}
+          style={{ color: '#0f172a', width: '100%', minWidth: 0 }}
         >
           {choices.map((choice) => (
             <Picker.Item key={choice.value} label={choice.label} value={choice.value} />
@@ -74,6 +76,10 @@ export function ListSearch({
   statuses?: string[];
 }) {
   const [text, setText] = useState('');
+  const search = () => {
+    Keyboard.dismiss();
+    onSearch(text.trim());
+  };
   return (
     <View className="gap-3">
       <Field
@@ -81,11 +87,11 @@ export function ListSearch({
         value={text}
         maxLength={120}
         onChangeText={setText}
-        onSubmitEditing={() => onSearch(text.trim())}
+        onSubmitEditing={search}
         returnKeyType="search"
       />
       <View className="flex-row flex-wrap gap-2">
-        <FeatureButton label="Cari" onPress={() => onSearch(text.trim())} />
+        <FeatureButton label="Cari" onPress={search} />
         <FeatureButton
           label="Semua"
           onPress={() => {

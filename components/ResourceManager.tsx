@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Modal, ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import type { useResourceModule } from '@/api/resource';
 import type { ApiQuery } from '@/api/base';
@@ -10,6 +10,7 @@ import { FeatureButton, Field, SelectField, ListSearch } from './FeatureControls
 import { ConfirmAction } from './ConfirmAction';
 import { QueryFeedback } from './QueryFeedback';
 import Pagination from './Pagination';
+import { ModalSheet } from './ModalSheet';
 export interface EditorField {
   key: string;
   label: string;
@@ -65,7 +66,7 @@ function Editor<T extends { id: string }, P extends object>({
     }
   };
   return (
-    <View className="gap-4 rounded-2xl bg-white p-5">
+    <View className="min-w-0 gap-4">
       <Text className="text-xl font-bold text-slate-900">{item ? 'Ubah data' : 'Tambah data'}</Text>
       {fields
         .filter((field) => !field.onlyEdit || item)
@@ -231,38 +232,28 @@ export function ResourceManager<T extends { id: string }, P extends object>({
         />
       )}
       {list.data && <Pagination meta={list.data.meta} query={query} setQuery={setQuery} />}
-      <Modal
+      <ModalSheet
         visible={editor !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => {
+        onClose={() => {
           if (!save.isPending) setEditor(null);
         }}
       >
-        <View className="flex-1 items-center justify-center bg-black/40 p-4">
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            style={{ width: '100%', maxWidth: 560 }}
-            contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: 24 }}
-          >
-            {editor && (
-              <Editor
-                key={editor.item?.id ?? 'new'}
-                item={editor.item}
-                fields={fields}
-                initialValues={initialValues}
-                parse={parse}
-                save={save.mutateAsync}
-                close={() => {
-                  setEditor(null);
-                  setQuery((current) => ({ ...current, page: 1 }));
-                  void list.refetch();
-                }}
-              />
-            )}
-          </ScrollView>
-        </View>
-      </Modal>
+        {editor && (
+          <Editor
+            key={editor.item?.id ?? 'new'}
+            item={editor.item}
+            fields={fields}
+            initialValues={initialValues}
+            parse={parse}
+            save={save.mutateAsync}
+            close={() => {
+              setEditor(null);
+              setQuery((current) => ({ ...current, page: 1 }));
+              void list.refetch();
+            }}
+          />
+        )}
+      </ModalSheet>
     </FeaturePage>
   );
 }

@@ -1,19 +1,12 @@
 import { useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import { useApprovalModule } from '@/api/approval';
 import type { ApprovalDetail } from '@/api/approval/types';
 import { ApiRequestError } from '@/api/request';
 import { useAuth } from '@/lib/auth';
 import { rupiah } from '@/lib/format';
 import { DetailSection } from './DetailSection';
+import { ModalSheet } from './ModalSheet';
 
 export function ApprovalDecision({
   item,
@@ -172,104 +165,91 @@ export function ApprovalDecision({
             </Pressable>
           </View>
         ))}
-      <Modal
+      <ModalSheet
         visible={operation !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => {
+        onClose={() => {
           if (!decide.isPending) setOperation(null);
         }}
       >
-        <View className="flex-1 justify-center bg-black/40 px-5">
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: 32 }}
+        <Text className="text-xl font-bold text-slate-900">
+          {operation === 'approve' ? 'Setujui dan jalankan usulan?' : 'Tolak usulan ini?'}
+        </Text>
+        <Text className="font-semibold text-slate-900">{item.action}</Text>
+        <Text className="leading-6 text-slate-600">{item.reason}</Text>
+        <Text className="font-semibold text-sky-700">Dampak: {rupiah(item.impact_rp)}</Text>
+        {item.batch && <Text className="text-slate-700">Batch: {item.batch.code}</Text>}
+        {item.offer && (
+          <Text className="text-slate-700">
+            Pembeli: {item.offer.buyer.name} · {rupiah(item.offer.price_per_kg)}/kg
+          </Text>
+        )}
+        {email && (
+          <Text className="text-amber-700">
+            Tindakan ini membuat pekerjaan pengiriman email setelah disetujui.
+          </Text>
+        )}
+        {operation === 'reject' && (
+          <TextInput
+            accessibilityLabel="Alasan penolakan"
+            placeholder="Alasan penolakan (3–2000 karakter)"
+            value={reason}
+            onChangeText={setReason}
+            maxLength={2000}
+            multiline
+            editable={!decide.isPending}
+            className="min-h-24 w-full min-w-0 rounded-xl border border-slate-300 p-3 text-base text-slate-900"
+            textAlignVertical="top"
+          />
+        )}
+        {item.status !== 'PENDING' && (
+          <Text className="text-amber-700">
+            Usulan ini sudah tidak menunggu keputusan. Tutup konfirmasi dan periksa detail terbaru.
+          </Text>
+        )}
+        {error && (
+          <Text accessibilityRole="alert" className="text-red-600">
+            {error.message}
+          </Text>
+        )}
+        {needsCheck && (
+          <Pressable
+            accessibilityRole="button"
+            disabled={checking}
+            onPress={() => {
+              void checkStatus();
+            }}
           >
-            <View accessibilityViewIsModal className="gap-4 rounded-2xl bg-white p-5">
-              <Text className="text-xl font-bold text-slate-900">
-                {operation === 'approve' ? 'Setujui dan jalankan usulan?' : 'Tolak usulan ini?'}
+            <Text className="font-semibold text-sky-700">Periksa status sebelum melanjutkan</Text>
+          </Pressable>
+        )}
+        <View className="flex-row flex-wrap justify-end gap-3">
+          <Pressable
+            accessibilityRole="button"
+            disabled={decide.isPending}
+            className="rounded-xl bg-slate-100 px-4 py-3"
+            onPress={() => setOperation(null)}
+          >
+            <Text className="font-semibold text-slate-700">Batal</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={!allowed || (operation === 'reject' && reason.trim().length < 3)}
+            onPress={confirm}
+            className={
+              'min-h-12 max-w-full shrink items-center justify-center rounded-xl px-4 py-3 disabled:opacity-50 ' +
+              (operation === 'approve' ? 'bg-green-600' : 'bg-red-600')
+            }
+          >
+            {decide.isPending ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <Text className="shrink text-center font-semibold text-white">
+                {operation === 'approve' ? 'Setujui dan jalankan' : 'Konfirmasi penolakan'}
               </Text>
-              <Text className="font-semibold text-slate-900">{item.action}</Text>
-              <Text className="leading-6 text-slate-600">{item.reason}</Text>
-              <Text className="font-semibold text-sky-700">Dampak: {rupiah(item.impact_rp)}</Text>
-              {item.batch && <Text className="text-slate-700">Batch: {item.batch.code}</Text>}
-              {item.offer && (
-                <Text className="text-slate-700">
-                  Pembeli: {item.offer.buyer.name} · {rupiah(item.offer.price_per_kg)}/kg
-                </Text>
-              )}
-              {email && (
-                <Text className="text-amber-700">
-                  Tindakan ini membuat pekerjaan pengiriman email setelah disetujui.
-                </Text>
-              )}
-              {operation === 'reject' && (
-                <TextInput
-                  accessibilityLabel="Alasan penolakan"
-                  placeholder="Alasan penolakan (3–2000 karakter)"
-                  value={reason}
-                  onChangeText={setReason}
-                  maxLength={2000}
-                  multiline
-                  editable={!decide.isPending}
-                  className="min-h-24 rounded-xl border border-slate-300 p-3 text-slate-900"
-                />
-              )}
-              {item.status !== 'PENDING' && (
-                <Text className="text-amber-700">
-                  Usulan ini sudah tidak menunggu keputusan. Tutup konfirmasi dan periksa detail
-                  terbaru.
-                </Text>
-              )}
-              {error && (
-                <Text accessibilityRole="alert" className="text-red-600">
-                  {error.message}
-                </Text>
-              )}
-              {needsCheck && (
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={checking}
-                  onPress={() => {
-                    void checkStatus();
-                  }}
-                >
-                  <Text className="font-semibold text-sky-700">
-                    Periksa status sebelum melanjutkan
-                  </Text>
-                </Pressable>
-              )}
-              <View className="flex-row justify-end gap-3">
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={decide.isPending}
-                  className="rounded-xl bg-slate-100 px-4 py-3"
-                  onPress={() => setOperation(null)}
-                >
-                  <Text className="font-semibold text-slate-700">Batal</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={!allowed || (operation === 'reject' && reason.trim().length < 3)}
-                  onPress={confirm}
-                  className={
-                    'rounded-xl px-4 py-3 disabled:opacity-50 ' +
-                    (operation === 'approve' ? 'bg-green-600' : 'bg-red-600')
-                  }
-                >
-                  {decide.isPending ? (
-                    <ActivityIndicator color="white" />
-                  ) : (
-                    <Text className="font-semibold text-white">
-                      {operation === 'approve' ? 'Setujui dan jalankan' : 'Konfirmasi penolakan'}
-                    </Text>
-                  )}
-                </Pressable>
-              </View>
-            </View>
-          </ScrollView>
+            )}
+          </Pressable>
         </View>
-      </Modal>
+      </ModalSheet>
     </DetailSection>
   );
 }

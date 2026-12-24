@@ -1,3 +1,8 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Let long emails, batch IDs and URLs wrap inside their available column. */
+[dir='auto']:not(input):not(textarea) {
+  overflow-wrap: anywhere;
+}
