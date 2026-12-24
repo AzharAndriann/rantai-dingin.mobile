@@ -1,34 +1,40 @@
-import { ScrollView, Text, View } from 'react-native';
-import { Screen } from '@/components/Screen';
+import { Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { FeaturePage } from '@/components/FeaturePage';
+import { FeatureButton } from '@/components/FeatureControls';
+import { ConfirmAction } from '@/components/ConfirmAction';
 import { QueryFeedback } from '@/components/QueryFeedback';
 import { useProfile } from '@/hooks/useApi';
-
-const PERAN = { MANAGER: 'Manajer', STAFF: 'Staf' } as const;
-
-function Baris({ label, nilai }: { label: string; nilai: string }) {
-  return (
-    <View className="border-b border-slate-100 py-3">
-      <Text className="text-xs text-slate-500">{label}</Text>
-      <Text className="mt-1 text-base font-medium text-slate-900">{nilai}</Text>
-    </View>
-  );
-}
-
-export default function Profil() {
+import { useAuth } from '@/lib/auth';
+const ROLES = { MANAGER: 'Manajer', STAFF: 'Staf' };
+export default function Profile() {
   const query = useProfile();
-  const profil = query.data;
-
+  const profile = query.data;
+  const logout = useAuth((state) => state.logout);
   return (
-    <Screen title="Profil">
-      {profil ? (
-        <ScrollView contentContainerClassName="p-4">
-          <View className="rounded-2xl bg-white px-4">
-            <Baris label="Nama" nilai={profil.name} />
-            <Baris label="Email" nilai={profil.email} />
-            <Baris label="Peran" nilai={PERAN[profil.role]} />
-            <Baris label="Koperasi" nilai={profil.cooperative.name} />
+    <FeaturePage title="Profil" subtitle="Informasi akun dan akses koperasi">
+      {profile ? (
+        <>
+          <View className="gap-3 rounded-2xl bg-white p-5">
+            <Text className="text-xl font-bold text-slate-900">{profile.name}</Text>
+            <Text className="text-slate-600">{profile.email}</Text>
+            <Text className="font-semibold text-[#19624c]">
+              {ROLES[profile.role]} · {profile.cooperative.name}
+            </Text>
           </View>
-        </ScrollView>
+          {query.error && <Text className="text-red-600">{query.error.message}</Text>}
+          <FeatureButton label="Ubah password" onPress={() => router.push('/ubah-password')} />
+          <FeatureButton label="Harga pasar" onPress={() => router.push('/market-prices')} />
+          {profile.role === 'MANAGER' && (
+            <FeatureButton label="Kelola data koperasi" onPress={() => router.push('/manage')} />
+          )}
+          <ConfirmAction
+            label="Keluar dari perangkat ini"
+            description="Akhiri sesi aplikasi pada perangkat atau tab ini."
+            refresh={query.refetch}
+            execute={logout}
+          />
+        </>
       ) : (
         <QueryFeedback
           loading={query.isPending}
@@ -37,6 +43,6 @@ export default function Profil() {
           retry={query.refetch}
         />
       )}
-    </Screen>
+    </FeaturePage>
   );
 }

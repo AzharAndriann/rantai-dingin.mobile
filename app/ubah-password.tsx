@@ -1,131 +1,118 @@
-import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-} from 'react-native';
-import { api } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
-
-type FieldProps = {
-  label: string;
-  value: string;
-  onChangeText: (v: string) => void;
-  editable: boolean;
-  autoComplete: 'current-password' | 'new-password';
-};
-
-function Field({ label, value, onChangeText, editable, autoComplete }: FieldProps) {
-  return (
-    <>
-      <Text className="mb-2 font-medium text-slate-700">{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        className="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900"
-        secureTextEntry
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete={autoComplete}
-        value={value}
-        onChangeText={onChangeText}
-        editable={editable}
-      />
-    </>
-  );
-}
-
-export default function UbahPassword() {
-  const logout = useAuth((state) => state.logout);
+import { useRef, useState } from 'react';
+import { Text } from 'react-native';
+import { useAuth, expireSession } from '@/lib/auth';
+import { axiosClient } from '@/lib/axiosClient';
+import { apiRequest, ApiRequestError } from '@/api/request';
+import { FeaturePage } from '@/components/FeaturePage';
+import { FeatureButton, Field } from '@/components/FeatureControls';
+export default function ChangePassword() {
+  const token = useAuth((state) => state.session?.token);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [confirmation, setConfirmation] = useState('');
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
+  const [uncertain, setUncertain] = useState(false);
+  const lock = useRef(false);
   const submit = async () => {
-    if (loading) return;
-    if (!current || !next || !confirm) {
-      setError('Semua kolom wajib diisi.');
+    if (lock.current || uncertain) return;
+    if (
+      !current ||
+      next.length < 12 ||
+      next.length > 200 ||
+      confirmation !== next ||
+      current === next
+    ) {
+      setError(
+        'Isi password saat ini, password baru yang berbeda (12–200 karakter), dan konfirmasi yang sama.',
+      );
       return;
     }
-    if (next !== confirm) {
-      setError('Konfirmasi password tidak sama dengan password baru.');
-      return;
-    }
-    if (next === current) {
-      setError('Password baru harus berbeda dari password saat ini.');
-      return;
-    }
-    setLoading(true);
+    lock.current = true;
+    setBusy(true);
     setError(null);
     try {
-      await api<unknown>('/api/auth/change-password', {
-        method: 'POST',
-        body: JSON.stringify({ current_password: current, new_password: next }),
-      });
-      Alert.alert(
-        'Berhasil',
-        'Password sudah diubah. Silakan masuk kembali dengan password baru.',
-        [{ text: 'Masuk kembali', onPress: () => void logout() }],
-        { cancelable: false },
+      await apiRequest(() =>
+        axiosClient.post('/api/auth/change-password', {
+          current_password: current,
+          new_password: next,
+        }),
       );
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal mengubah password.');
+      if (token) {
+        expireSession(token);
+        useAuth.setState({
+          error: 'Password berhasil diubah. Silakan masuk kembali dengan password baru.',
+        });
+      }
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Password gagal diubah.');
+      setUncertain(failure instanceof ApiRequestError && failure.uncertain);
     } finally {
-      setLoading(false);
+      lock.current = false;
+      setBusy(false);
     }
   };
-
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-slate-50"
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    <FeaturePage
+      title="Ubah password"
+      subtitle="Setelah berhasil, sesi akun akan berakhir dan Anda harus masuk kembali."
     >
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="p-6">
-        <Field
-          label="Password saat ini"
-          value={current}
-          onChangeText={setCurrent}
-          editable={!loading}
-          autoComplete="current-password"
-        />
-        <Field
-          label="Password baru"
-          value={next}
-          onChangeText={setNext}
-          editable={!loading}
-          autoComplete="new-password"
-        />
-        <Field
-          label="Konfirmasi password baru"
-          value={confirm}
-          onChangeText={setConfirm}
-          editable={!loading}
-          autoComplete="new-password"
-        />
-        {error ? (
-          <Text accessibilityRole="alert" className="mb-4 text-red-600">
-            {error}
+      <Field
+        label="Password saat ini"
+        value={current}
+        onChangeText={setCurrent}
+        maxLength={200}
+        secureTextEntry
+        autoCapitalize="none"
+        autoComplete="current-password"
+        editable={!busy}
+      />
+      <Field
+        label="Password baru"
+        value={next}
+        onChangeText={setNext}
+        maxLength={200}
+        secureTextEntry
+        autoCapitalize="none"
+        autoComplete="new-password"
+        editable={!busy}
+      />
+      <Field
+        label="Konfirmasi password baru"
+        value={confirmation}
+        onChangeText={setConfirmation}
+        maxLength={200}
+        secureTextEntry
+        autoCapitalize="none"
+        autoComplete="new-password"
+        editable={!busy}
+      />
+      {error && (
+        <Text accessibilityRole="alert" className="text-red-600">
+          {error}
+        </Text>
+      )}
+      {uncertain && (
+        <>
+          <Text className="text-amber-700">
+            Hasil perubahan belum pasti. Masuk kembali untuk memeriksa akses akun sebelum mengulang
+            perubahan.
           </Text>
-        ) : null}
-        <Pressable
-          accessibilityRole="button"
-          disabled={loading}
-          onPress={submit}
-          className="items-center rounded-xl bg-sky-600 py-4 disabled:opacity-50"
-        >
-          {loading ? (
-            <ActivityIndicator color="white" />
-          ) : (
-            <Text className="font-semibold text-white">Ubah password</Text>
-          )}
-        </Pressable>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          <FeatureButton
+            label="Kembali ke login"
+            onPress={() => {
+              if (token) expireSession(token);
+            }}
+          />
+        </>
+      )}
+      <FeatureButton
+        label={busy ? 'Menyimpan…' : 'Ubah password'}
+        disabled={busy || uncertain}
+        onPress={() => {
+          void submit();
+        }}
+      />
+    </FeaturePage>
   );
 }
