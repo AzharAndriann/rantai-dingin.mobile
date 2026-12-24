@@ -1,15 +1,12 @@
+import { ConfirmAction } from '@/components/ConfirmAction';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useBatchModule } from '@/api/batch';
-import { Batch } from '@/api/batch/types';
 import { QueryFeedback } from '@/components/QueryFeedback';
 import { cn } from '@/lib/cn';
-import { useAuth } from '@/lib/auth';
-
-const token = useAuth.getState().session?.token;
 
 const STATUS_CONFIG = {
   IN_STORAGE: {
@@ -101,7 +98,8 @@ export default function DetailBatch() {
 
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  const { useDetailBatch, usePhotoBatch } = useBatchModule();
+  const { useDetailBatch, usePhotoBatch, useAssessQuality } = useBatchModule();
+  const assess = useAssessQuality(id);
 
   const { data, isLoading, isError, error, refetch } = useDetailBatch(id);
   const { data: photoData } = usePhotoBatch(id);
@@ -197,9 +195,9 @@ export default function DetailBatch() {
           <Image
             source={{
               uri: photoData?.photo_url,
-            //   headers: {
-            //     Authorization: `Bearer ${token}`,
-            //   },
+              //   headers: {
+              //     Authorization: `Bearer ${token}`,
+              //   },
             }}
             className="mb-4 h-56 w-full rounded-2xl"
             resizeMode="cover"
@@ -244,6 +242,17 @@ export default function DetailBatch() {
 
         {/* Kualitas Ikan */}
         <Section title="Kualitas ikan">
+          <Text className="text-sm leading-6 text-slate-500">
+            Penilaian visual adalah estimasi, bukan bukti keamanan pangan.
+          </Text>
+          <ConfirmAction
+            label="Nilai ulang mutu foto"
+            description="Kirim foto batch ke layanan AI untuk memperbarui skor mutu dan estimasi umur simpan. Proses ini memakai kuota AI dan dapat memerlukan waktu."
+            disabled={!data.photo_url || data.status !== 'IN_STORAGE' || assess.isPending}
+            refresh={refetch}
+            execute={() => assess.mutateAsync()}
+          />
+
           <View className="flex-row items-center justify-between">
             <Text className="text-slate-500">Quality score</Text>
 
@@ -254,9 +263,15 @@ export default function DetailBatch() {
 
           <DetailItem label="Quality factor" value={data.quality_factor} />
 
-          <DetailItem label="Sisa waktu penyimpanan" value={`${data.remaining_hours} jam`} />
+          <DetailItem
+            label="Sisa waktu penyimpanan"
+            value={data.remaining_hours === null ? 'Belum dihitung' : `${data.remaining_hours} jam`}
+          />
 
-          <DetailItem label="Prioritas" value={`#${data.priority_rank}`} />
+          <DetailItem
+            label="Prioritas"
+            value={data.priority_rank === null ? 'Belum ditentukan' : `#${data.priority_rank}`}
+          />
 
           <View className="gap-1">
             <Text className="text-sm text-slate-500">Confidence</Text>

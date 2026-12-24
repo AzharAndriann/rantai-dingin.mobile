@@ -1,3 +1,5 @@
+import { apiRequest } from '../request';
+import { refreshWorkspace } from '../resource';
 import { axiosClient } from '@/lib/axiosClient';
 import { ApiListResponse, ApiSingleResponse } from '../base';
 import {
@@ -52,6 +54,20 @@ export const useBatchModule = () => {
   const queryClient = useQueryClient();
   const userId = useAuth((state) => state.session?.user.id);
 
+  const useAssessQuality = (id: string) =>
+    useMutation({
+      mutationFn: () =>
+        apiRequest(() =>
+          axiosClient.post<Batch>(
+            '/api/batches/' + encodeURIComponent(id) + '/assess-quality',
+            {},
+            { timeout: 150_000 },
+          ),
+        ),
+      retry: false,
+      onSuccess: () => refreshWorkspace(queryClient, 'batch'),
+      onError: () => refreshWorkspace(queryClient, 'batch'),
+    });
   const useStockBatches = (filters: Pick<StockFilters, 'search' | 'status'>, enabled = true) => {
     const serverSearch = stockServerSearch(filters.search, filters.status);
     const result = useQuery({
@@ -209,6 +225,7 @@ export const useBatchModule = () => {
   };
 
   return {
+    useAssessQuality,
     useStockBatches,
     useStockFilterOptions,
     useListSpecies,
