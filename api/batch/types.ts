@@ -16,7 +16,7 @@ export type SpeciesQuery = ApiQuery;
 export interface BatchPhoto {
   photo_key: string;
   photo_url?: string;
-  expires_in?: number;
+  expires_in?: number | null;
 }
 
 export interface BatchRoom {
@@ -38,20 +38,20 @@ export interface Batch {
   fisherman_name: string;
   weight_kg: number;
   received_at: string;
-  photo_url: string;
-  photo_mime_type: string;
-  photo_size_bytes: number;
-  photo_etag: string;
-  quality_score: number;
-  quality_reason: string;
+  photo_url: string | null;
+  photo_mime_type: string | null;
+  photo_size_bytes: number | null;
+  photo_etag: string | null;
+  quality_score: number | null;
+  quality_reason: string | null;
   quality_factor: number;
   remaining_hours: number | null;
   confidence: 'HIGH' | 'MEDIUM' | 'LOW';
   priority_rank: number | null;
   status: 'IN_STORAGE' | 'SOLD' | 'DISCARDED';
-  sold_price_per_kg: number;
-  sold_at: string;
-  discarded_at: string;
+  sold_price_per_kg: number | null;
+  sold_at: string | null;
+  discarded_at: string | null;
   updated_at: string;
   species: Species;
   room: BatchRoom;

@@ -17,6 +17,8 @@ export async function refreshWorkspace(client: QueryClient, key: string) {
       'dashboard/overview',
       'batch/list',
       'batch/detail',
+      'batch/photo',
+      'batch-photo',
       'batch/filter-options',
       'species/list',
       'room/list',

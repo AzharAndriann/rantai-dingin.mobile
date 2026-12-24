@@ -1,5 +1,9 @@
+import { BatchPhoto } from '@/components/BatchPhoto';
+import { FeaturePage } from '@/components/FeaturePage';
+import { BatchSaveError } from '@/api/batch/operations';
+import { FeatureButton } from '@/components/FeatureControls';
 import { batchPhotoFormData } from '@/lib/batch-photo-form';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -22,7 +26,6 @@ import { cn } from '@/lib/cn';
 import { useRoomModule } from '@/api/room';
 import { useBatchModule } from '@/api/batch';
 import { Batch } from '@/api/batch/types';
-import { useAuth } from '@/lib/auth';
 import { BackButton } from '@/components/BackButton';
 
 // Choices Component
@@ -95,14 +98,23 @@ export default function EditBatch() {
     );
   }
 
+  if (batch.data.status !== 'IN_STORAGE')
+    return (
+      <FeaturePage title="Batch tidak dapat diubah" backTo="/batch">
+        <Text className="text-slate-600">
+          Hanya batch dalam penyimpanan yang dapat diubah. Batch terjual atau dibuang hanya dapat
+          dilihat.
+        </Text>
+      </FeaturePage>
+    );
   return <EditBatchForm id={id} batch={batch.data} />;
 }
 
 // Edit Batch Form
 function EditBatchForm({ id, batch }: { id: string; batch: Batch }) {
   const insets = useSafeAreaInsets();
-
-  const token = useAuth((state) => state.session?.token);
+  const saving = useRef(false);
+  const [uncertain, setUncertain] = useState(false);
 
   // API Modules
   const { useListRooms } = useRoomModule();
@@ -247,7 +259,15 @@ function EditBatchForm({ id, batch }: { id: string; batch: Batch }) {
 
   // Submit edit batch
   function submit() {
-    if (!valid || isPending || picking || loading || dependencyError) {
+    if (
+      !valid ||
+      isPending ||
+      picking ||
+      loading ||
+      dependencyError ||
+      saving.current ||
+      uncertain
+    ) {
       return;
     }
 
@@ -264,6 +284,7 @@ function EditBatchForm({ id, batch }: { id: string; batch: Batch }) {
       }
     }
 
+    saving.current = true;
     editBatch(
       {
         id,
@@ -276,13 +297,14 @@ function EditBatchForm({ id, batch }: { id: string; batch: Batch }) {
         // Pertahankan waktu penerimaan lama
         received_at: batch.received_at,
 
-        // Photo key lama
-        photo_key: batch.photo_url,
-
         // Undefined jika foto tidak berubah
         formData,
       },
       {
+        onError: (failure) => setUncertain(failure instanceof BatchSaveError && failure.uncertain),
+        onSettled: () => {
+          saving.current = false;
+        },
         onSuccess: () => {
           if (Platform.OS === 'web') {
             router.replace('/batch');
@@ -416,20 +438,9 @@ function EditBatchForm({ id, batch }: { id: string; batch: Batch }) {
             className="mb-3 h-48 w-full rounded-2xl"
           />
         ) : batch.photo_url ? (
-          <Image
-            source={{
-              uri: batch.photo_url,
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
-            }}
-            accessibilityLabel="Foto batch sebelumnya"
-            resizeMode="cover"
-            className="mb-3 h-48 w-full rounded-2xl"
-            onError={(event) => {
-              console.log('Failed to load batch photo:', event.nativeEvent.error);
-            }}
-          />
+          <View className="mb-3">
+            <BatchPhoto key={id} id={id} initiallyVisible />
+          </View>
         ) : null}
 
         {/* Photo Actions */}
@@ -465,15 +476,25 @@ function EditBatchForm({ id, batch }: { id: string; batch: Batch }) {
         )}
         {error && (
           <Text accessibilityRole="alert" className="mb-4 text-red-600">
-            {error.response?.data?.error || error.response?.data?.message || error.message}
+            {error.message}
           </Text>
         )}
 
+        {uncertain && (
+          <View className="mb-4 gap-3">
+            <Text accessibilityRole="alert" className="text-amber-700">
+              Hasil penyimpanan belum pasti. Periksa daftar/detail batch sebelum mencoba lagi agar
+              tidak menyimpan dua kali.
+            </Text>
+            <FeatureButton label="Periksa batch" onPress={() => router.replace('/batch')} />
+          </View>
+        )}
         {/* Submit */}
         <Pressable
           accessibilityRole="button"
           disabled={
             !valid ||
+            uncertain ||
             isPending ||
             picking ||
             loading ||

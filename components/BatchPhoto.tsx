@@ -2,8 +2,14 @@ import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 import { useBatchPhoto } from '@/hooks/useApi';
 
-export function BatchPhoto({ id }: { id: string }) {
-  const [visible, setVisible] = useState(false);
+export function BatchPhoto({
+  id,
+  initiallyVisible = false,
+}: {
+  id: string;
+  initiallyVisible?: boolean;
+}) {
+  const [visible, setVisible] = useState(initiallyVisible);
   const [imageError, setImageError] = useState(false);
   const query = useBatchPhoto(id, visible);
   return (

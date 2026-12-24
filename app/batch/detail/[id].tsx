@@ -1,6 +1,7 @@
+import { BatchPhoto } from '@/components/BatchPhoto';
 import { ConfirmAction } from '@/components/ConfirmAction';
 import { BackButton } from '@/components/BackButton';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -99,11 +100,10 @@ export default function DetailBatch() {
 
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  const { useDetailBatch, usePhotoBatch, useAssessQuality } = useBatchModule();
+  const { useDetailBatch, useAssessQuality } = useBatchModule();
   const assess = useAssessQuality(id);
 
   const { data, isLoading, isError, error, refetch } = useDetailBatch(id);
-  const { data: photoData } = usePhotoBatch(id);
 
   const handleEdit = () => router.push(`/batch/edit/${id}`);
 
@@ -189,20 +189,12 @@ export default function DetailBatch() {
       >
         {/* Foto Batch */}
         {data.photo_url ? (
-          <Image
-            source={{
-              uri: photoData?.photo_url,
-              //   headers: {
-              //     Authorization: `Bearer ${token}`,
-              //   },
-            }}
-            className="mb-4 h-56 w-full rounded-2xl"
-            resizeMode="cover"
-          />
+          <View className="mb-4">
+            <BatchPhoto key={id} id={id} initiallyVisible />
+          </View>
         ) : (
-          <View className="mb-4 h-56 items-center justify-center rounded-2xl bg-slate-200">
+          <View className="mb-4 h-40 items-center justify-center rounded-2xl bg-slate-200">
             <Ionicons name="image-outline" size={48} color="#94a3b8" />
-
             <Text className="mt-2 text-slate-500">Foto tidak tersedia</Text>
           </View>
         )}
@@ -255,7 +247,9 @@ export default function DetailBatch() {
           <View className="flex-row flex-wrap items-center justify-between gap-3">
             <Text className="text-slate-500">Quality score</Text>
 
-            <Text className="text-2xl font-bold text-sky-600">{data.quality_score}</Text>
+            <Text className="text-2xl font-bold text-sky-600">
+              {data.quality_score ?? 'Belum dinilai'}
+            </Text>
           </View>
 
           <DetailItem label="Alasan kualitas" value={data.quality_reason || '-'} />
@@ -322,11 +316,22 @@ export default function DetailBatch() {
         {/* Informasi Penjualan */}
         {data.status === 'SOLD' && (
           <Section title="Informasi penjualan">
-            <DetailItem label="Harga jual per kg" value={formatCurrency(data.sold_price_per_kg)} />
+            <DetailItem
+              label="Harga jual per kg"
+              value={
+                data.sold_price_per_kg === null
+                  ? 'Belum tersedia'
+                  : formatCurrency(data.sold_price_per_kg)
+              }
+            />
 
             <DetailItem
               label="Total penjualan"
-              value={formatCurrency(data.sold_price_per_kg * data.weight_kg)}
+              value={
+                data.sold_price_per_kg === null
+                  ? 'Belum tersedia'
+                  : formatCurrency(data.sold_price_per_kg * data.weight_kg)
+              }
             />
 
             <DetailItem label="Waktu terjual" value={formatDate(data.sold_at)} />
@@ -368,9 +373,9 @@ export default function DetailBatch() {
 
         <Pressable
           accessibilityRole="button"
-          disabled={false}
+          disabled={data.status !== 'IN_STORAGE'}
           onPress={handleEdit}
-          className="min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-sky-600 px-3 py-3"
+          className="min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-sky-600 px-3 py-3 disabled:opacity-40"
         >
           <Ionicons name="create-outline" size={20} color="white" />
 

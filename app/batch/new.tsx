@@ -1,5 +1,7 @@
+import { BatchSaveError } from '@/api/batch/operations';
+import { FeatureButton } from '@/components/FeatureControls';
 import { batchPhotoFormData } from '@/lib/batch-photo-form';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -66,6 +68,8 @@ function Choices({
 
 export default function NewBatch() {
   const insets = useSafeAreaInsets();
+  const saving = useRef(false);
+  const [uncertain, setUncertain] = useState(false);
   const headerHeight = useHeaderHeight();
 
   // API Modules
@@ -114,7 +118,6 @@ export default function NewBatch() {
     !!fisherman.trim() &&
     !!roomId &&
     !!speciesId &&
-    !!photo &&
     Number.isFinite(weightKg) &&
     weightKg > 0 &&
     weightKg <= 100_000;
@@ -207,19 +210,20 @@ export default function NewBatch() {
 
   // Submit batch
   function submit() {
-    if (!valid || !photo || isPending || picking) return;
+    if (!valid || isPending || picking || saving.current || uncertain || loading || dependencyError)
+      return;
 
     // Create FormData
-    let formData: FormData;
+    let formData: FormData | undefined;
     try {
-      formData = batchPhotoFormData(photo);
+      formData = photo ? batchPhotoFormData(photo) : undefined;
       setPhotoError(null);
     } catch (failure) {
       setPhotoError(failure instanceof Error ? failure.message : 'Foto tidak dapat disiapkan.');
       return;
     }
 
-    // Create batch
+    saving.current = true;
     createBatch(
       {
         code: code.trim(),
@@ -231,6 +235,10 @@ export default function NewBatch() {
         formData,
       },
       {
+        onError: (failure) => setUncertain(failure instanceof BatchSaveError && failure.uncertain),
+        onSettled: () => {
+          saving.current = false;
+        },
         onSuccess: () => {
           if (Platform.OS === 'web') {
             router.replace('/batch');
@@ -346,7 +354,7 @@ export default function NewBatch() {
         )}
 
         {/* Photo */}
-        <Text className="mb-2 font-semibold text-slate-700">Foto batch</Text>
+        <Text className="mb-2 font-semibold text-slate-700">Foto batch (opsional)</Text>
 
         <Text className="mb-3 text-xs text-slate-500">JPEG, PNG, atau WebP, maksimal 5 MB.</Text>
 
@@ -391,14 +399,23 @@ export default function NewBatch() {
         )}
         {error && (
           <Text accessibilityRole="alert" className="mb-4 text-red-600">
-            {error.response?.data?.error || error.response?.data?.message || error.message}
+            {error.message}
           </Text>
         )}
 
+        {uncertain && (
+          <View className="mb-4 gap-3">
+            <Text accessibilityRole="alert" className="text-amber-700">
+              Hasil penyimpanan belum pasti. Periksa daftar/detail batch sebelum mencoba lagi agar
+              tidak menyimpan dua kali.
+            </Text>
+            <FeatureButton label="Periksa batch" onPress={() => router.replace('/batch')} />
+          </View>
+        )}
         {/* Submit */}
         <Pressable
           accessibilityRole="button"
-          disabled={!valid || isPending || picking || loading || !!dependencyError}
+          disabled={!valid || isPending || picking || loading || !!dependencyError || uncertain}
           onPress={submit}
           className="items-center rounded-xl bg-sky-600 py-4 disabled:opacity-50"
         >
