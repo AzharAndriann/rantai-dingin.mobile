@@ -525,6 +525,43 @@ DB, atau deployment sudah diuji/dijalankan. Pengujian integrasi nyata tetap
 ditunda. Issue laporan, penggantian data dummy staf, filter grafik suhu, dan
 finalisasi FCM dikerjakan terpisah dari penambahan fitur di bagian ini.
 
+## Tombol tes push notifikasi
+
+Buka **Profil → Pengaturan notifikasi → Tes push notifikasi** pada APK Android.
+Sebelum meminta tes, aplikasi memeriksa izin dan kanal notifikasi, memperoleh
+token FCM native, dan memaksa registrasi ulang perangkat agar ID perangkat di BE
+terbaru. Browser, iOS, Expo Go, build dengan push nonaktif, dan perangkat yang
+dilewati guard fisik menampilkan alasan fitur belum tersedia.
+
+Setelah BE menerima jadwal, muncul pemberitahuan dan hitung mundur sekitar
+30 detik. Aplikasi boleh diminimalkan/ditutup: waktu pengiriman diatur worker
+BE dengan jadwal tersimpan di database. Tes hanya mengirim ke HP akun yang
+menekan tombol. Mengetuk notifikasi tes membuka Profil; payload user_id dan
+coop_id diperiksa sebelum menampilkan/navigasi pada sesi lain.
+
+Modul api/push-test memakai POST /api/notifications/push-test dengan device_id
+dan Idempotency-Key, lalu GET /api/notifications/push-test/:id. Bila hasil POST
+belum pasti, tombol periksa memakai payload/kunci yang sama sehingga tidak
+menjadwalkan tes kedua. Status dipantau saat tab Profil aktif dan berhenti pada
+hasil terminal. Status sent dijelaskan sebagai FCM menerima pengiriman; failed,
+no_devices, not_configured, unknown, dan cancelled ditampilkan sebagai hasil
+yang perlu diperiksa, bukan notifikasi yang sudah muncul di HP.
+
+**BE harus dimigrasikan terlebih dahulu** dengan migrasi
+20261224000100_schedule_push_tests, lalu dijalankan/deploy kembali. Dari repo BE:
+
+```sh
+bun run db:deploy
+bun run db:generate
+```
+
+Tes ini memakai APK development dengan konfigurasi Firebase yang sesuai.
+[Dokumentasi Expo](https://docs.expo.dev/versions/latest/sdk/notifications/)
+menjelaskan kebutuhan development build untuk remote push Android.
+Implementasi tombol dan pemeriksaan statis selesai; pengujian nyata pada HP
+(foreground/background, ketukan, logout) tetap harus dilakukan dan belum
+dinyatakan lulus.
+
 ## Pemeriksaan saat pengujian nanti
 
 - `GET /api/notifications/devices` dengan JWT pengguna harus menampilkan perangkat Android.
@@ -609,6 +646,43 @@ Dokumentasi ini tidak menandakan pengiriman email, push, panggilan AI, perubahan
 DB, atau deployment sudah diuji/dijalankan. Pengujian integrasi nyata tetap
 ditunda. Issue laporan, penggantian data dummy staf, filter grafik suhu, dan
 finalisasi FCM dikerjakan terpisah dari penambahan fitur di bagian ini.
+
+## Tombol tes push notifikasi
+
+Buka **Profil → Pengaturan notifikasi → Tes push notifikasi** pada APK Android.
+Sebelum meminta tes, aplikasi memeriksa izin dan kanal notifikasi, memperoleh
+token FCM native, dan memaksa registrasi ulang perangkat agar ID perangkat di BE
+terbaru. Browser, iOS, Expo Go, build dengan push nonaktif, dan perangkat yang
+dilewati guard fisik menampilkan alasan fitur belum tersedia.
+
+Setelah BE menerima jadwal, muncul pemberitahuan dan hitung mundur sekitar
+30 detik. Aplikasi boleh diminimalkan/ditutup: waktu pengiriman diatur worker
+BE dengan jadwal tersimpan di database. Tes hanya mengirim ke HP akun yang
+menekan tombol. Mengetuk notifikasi tes membuka Profil; payload user_id dan
+coop_id diperiksa sebelum menampilkan/navigasi pada sesi lain.
+
+Modul api/push-test memakai POST /api/notifications/push-test dengan device_id
+dan Idempotency-Key, lalu GET /api/notifications/push-test/:id. Bila hasil POST
+belum pasti, tombol periksa memakai payload/kunci yang sama sehingga tidak
+menjadwalkan tes kedua. Status dipantau saat tab Profil aktif dan berhenti pada
+hasil terminal. Status sent dijelaskan sebagai FCM menerima pengiriman; failed,
+no_devices, not_configured, unknown, dan cancelled ditampilkan sebagai hasil
+yang perlu diperiksa, bukan notifikasi yang sudah muncul di HP.
+
+**BE harus dimigrasikan terlebih dahulu** dengan migrasi
+20261224000100_schedule_push_tests, lalu dijalankan/deploy kembali. Dari repo BE:
+
+```sh
+bun run db:deploy
+bun run db:generate
+```
+
+Tes ini memakai APK development dengan konfigurasi Firebase yang sesuai.
+[Dokumentasi Expo](https://docs.expo.dev/versions/latest/sdk/notifications/)
+menjelaskan kebutuhan development build untuk remote push Android.
+Implementasi tombol dan pemeriksaan statis selesai; pengujian nyata pada HP
+(foreground/background, ketukan, logout) tetap harus dilakukan dan belum
+dinyatakan lulus.
 
 ## Pemeriksaan
 

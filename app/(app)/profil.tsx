@@ -1,3 +1,4 @@
+import { PushTestControl } from '@/components/PushTestControl';
 import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { FeaturePage } from '@/components/FeaturePage';
@@ -23,6 +24,7 @@ export default function Profile() {
             </Text>
           </View>
           {query.error && <Text className="text-red-600">{query.error.message}</Text>}
+          <PushTestControl />
           <FeatureButton label="Ubah password" onPress={() => router.push('/ubah-password')} />
           <FeatureButton
             label="Catat suhu manual"

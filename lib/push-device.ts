@@ -59,6 +59,7 @@ export function registerAndroidPushDevice(
   nativeToken: string,
   session: Session,
   isCurrentSession: () => boolean,
+  force = false,
 ) {
   return serialize(async () => {
     if (!isCurrentSession()) return;
@@ -71,6 +72,7 @@ export function registerAndroidPushDevice(
     const previous = await readRegistration();
     if (!isCurrentSession()) return;
     if (
+      !force &&
       previous?.userId === session.user.id &&
       previous.nativeToken === nativeToken &&
       Date.now() - previous.registeredAt < 60000
@@ -119,5 +121,12 @@ export function unregisterAndroidPushDevice(session: Session) {
     // Logout must remain possible offline. A subsequent login rebinds the token;
     // the server also removes tokens that FCM reports as no longer registered.
     console.warn('Perangkat notifikasi belum dapat dilepas dari backend.');
+  });
+}
+
+export function getRegisteredAndroidPushDeviceId(session: Session): Promise<string | null> {
+  return serialize(async () => {
+    const registration = await readRegistration();
+    return registration?.userId === session.user.id ? registration.id : null;
   });
 }

@@ -42,7 +42,9 @@ export function usePushSetup() {
           const data = notification.request.content.data ?? {};
           const matchesCooperative =
             typeof data.coop_id !== 'string' || data.coop_id === activeSession.user.coop_id;
-          const show = isCurrentSession() && matchesCooperative;
+          const matchesUser =
+            typeof data.user_id !== 'string' || data.user_id === activeSession.user.id;
+          const show = isCurrentSession() && matchesCooperative && matchesUser;
           return {
             shouldShowBanner: show,
             shouldShowList: show,
@@ -71,8 +73,14 @@ export function usePushSetup() {
           void notifications.clearLastNotificationResponseAsync().catch(() => undefined);
           return;
         }
+        if (typeof data.user_id === 'string' && data.user_id !== activeSession.user.id) {
+          void notifications.clearLastNotificationResponseAsync().catch(() => undefined);
+          return;
+        }
         refresh();
-        if (
+        if (data.type === 'push_test') {
+          router.push('/(app)/profil');
+        } else if (
           data.type === 'temperature_alert' &&
           activeSession.user.role === 'MANAGER' &&
           typeof data.room_id === 'string' &&

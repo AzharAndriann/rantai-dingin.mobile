@@ -7,12 +7,22 @@ export interface Session {
 }
 
 export interface AppNotification {
-  id: 'string';
-  title: 'string';
-  body: 'string';
-  created_at: '2026-12-22T03:22:17.296Z';
-  read_at: '2026-12-22T03:22:17.296Z';
-  delivery_status: 'recorded';
+  id: string;
+  title: string;
+  body: string;
+  created_at: string;
+  read_at: string | null;
+  delivery_status:
+    | 'recorded'
+    | 'scheduled'
+    | 'sending'
+    | 'not_configured'
+    | 'no_devices'
+    | 'sent'
+    | 'partial'
+    | 'failed'
+    | 'unknown'
+    | 'cancelled';
 }
 
 export interface Profile {
