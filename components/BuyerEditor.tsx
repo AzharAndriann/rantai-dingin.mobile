@@ -6,6 +6,7 @@ import type { Buyer } from '@/api/buyer/types';
 import type { Species } from '@/api/batch/types';
 import { ApiRequestError } from '@/api/request';
 import { QueryFeedback } from './QueryFeedback';
+import { checkedBuyerInput } from '@/api/buyer/validation';
 import { Field, FeatureButton, SelectField } from './FeatureControls';
 function BuyerForm({ item, species }: { item: Buyer | null; species: Species[] }) {
   const { useSaveBuyer } = useBuyerModule();
@@ -48,13 +49,13 @@ function BuyerForm({ item, species }: { item: Buyer | null; species: Species[] }
     try {
       await save.mutateAsync({
         id: item?.id,
-        values: {
+        values: checkedBuyerInput({
           name: name.trim(),
           contact: contact.trim(),
           channel: channel === 'email' ? 'email' : 'whatsapp',
           interested_species: selected,
           offered_price_per_kg: amount,
-        },
+        }),
       });
       router.replace('/(manager)/buyer');
     } catch (failure) {
@@ -163,5 +164,14 @@ export function BuyerEditor({ item }: { item: Buyer | null }) {
         retry={options.refetch}
       />
     );
-  return <BuyerForm key={item?.id ?? 'new'} item={item} species={options.data} />;
+  return (
+    <View className="gap-3">
+      {options.error && (
+        <Text accessibilityRole="alert" className="text-amber-700">
+          Pilihan ikan gagal diperbarui. Data sebelumnya tetap ditampilkan. {options.error.message}
+        </Text>
+      )}
+      <BuyerForm key={item?.id ?? 'new'} item={item} species={options.data} />
+    </View>
+  );
 }
