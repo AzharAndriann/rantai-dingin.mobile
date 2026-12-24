@@ -14,7 +14,10 @@ export function QueryFeedback({
   return (
     <View className="items-center px-6 py-10">
       {loading ? (
-        <ActivityIndicator size="large" color="#0284c7" />
+        <View accessibilityLiveRegion="polite" className="items-center gap-3">
+          <ActivityIndicator size="large" color="#0284c7" />
+          <Text className="text-slate-500">Memuat data…</Text>
+        </View>
       ) : (
         <>
           <Text

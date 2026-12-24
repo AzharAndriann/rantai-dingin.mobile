@@ -1,11 +1,12 @@
 import * as SecureStore from 'expo-secure-store';
 import type { Session } from './types';
+import { serializeSessionStore } from './session-queue';
 import { isSession } from './session-validation';
 export { isSession } from './session-validation';
 
 const SESSION_KEY = 'segarlaut.session';
 
-export const sessionStore = {
+export const sessionStore = serializeSessionStore({
   async get(): Promise<Session | null> {
     const raw = await SecureStore.getItemAsync(SESSION_KEY);
     if (!raw) return null;
@@ -20,4 +21,4 @@ export const sessionStore = {
   },
   set: (session: Session) => SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session)),
   clear: () => SecureStore.deleteItemAsync(SESSION_KEY),
-};
+});

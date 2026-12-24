@@ -1,4 +1,5 @@
 import type { Session } from './types';
+import { serializeSessionStore } from './session-queue';
 import { isSession } from './session-validation';
 export { isSession } from './session-validation';
 
@@ -16,7 +17,7 @@ function storage() {
 
 // Browser sessions survive refresh in this tab and end when the tab is closed.
 // Native apps continue using SecureStore through session.ts.
-export const sessionStore = {
+export const sessionStore = serializeSessionStore({
   async get(): Promise<Session | null> {
     const saved = storage();
     const raw = saved?.getItem(SESSION_KEY);
@@ -38,4 +39,4 @@ export const sessionStore = {
   async clear() {
     storage()?.removeItem(SESSION_KEY);
   },
-};
+});

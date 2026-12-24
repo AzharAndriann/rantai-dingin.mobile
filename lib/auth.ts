@@ -46,8 +46,9 @@ export const useAuth = create<AuthState>((set, get) => ({
     set({ loggingOut: true });
     try {
       if (session) await unregisterAndroidPushDevice(session);
+      if (get().session?.token !== session?.token) return;
       await sessionStore.clear();
-      set({ session: null, error: null });
+      if (get().session?.token === session?.token) set({ session: null, error: null });
     } finally {
       set({ loggingOut: false });
     }
@@ -58,9 +59,10 @@ export function expireSession(token: string) {
   if (useAuth.getState().session?.token !== token) return;
   useAuth.setState({ session: null, error: 'Sesi telah berakhir. Silakan masuk kembali.' });
   void sessionStore.clear().catch(() => {
-    useAuth.setState({
-      error: 'Sesi berakhir. Penyimpanan sesi gagal dibersihkan; silakan masuk kembali.',
-    });
+    if (!useAuth.getState().session)
+      useAuth.setState({
+        error: 'Sesi berakhir. Penyimpanan sesi gagal dibersihkan; silakan masuk kembali.',
+      });
   });
 }
 

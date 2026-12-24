@@ -1,17 +1,10 @@
-import {create} from 'axios';
-import { useAuth } from '@/lib/auth';
+import { expireSession, useAuth } from '@/lib/auth';
+import { createAxiosTransport } from './axios-transport';
+import { reportConnection } from './connection';
 
-export const axiosClient = create({
+export const axiosClient = createAxiosTransport({
   baseURL: process.env.EXPO_PUBLIC_API_URL,
-  timeout: 10000,
-});
-
-axiosClient.interceptors.request.use((config) => {
-  const token = useAuth.getState().session?.token;
-
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-
-  return config;
+  getToken: () => useAuth.getState().session?.token ?? null,
+  onUnauthorized: expireSession,
+  onConnectionChange: reportConnection,
 });

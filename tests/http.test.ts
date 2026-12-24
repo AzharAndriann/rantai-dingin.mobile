@@ -62,7 +62,7 @@ describe('API transport', () => {
       fetcher: (async () => new Response('Bad gateway', { status: 502 })) as Fetcher,
     });
     await expect(failure('/api/rooms')).rejects.toBeInstanceOf(ApiError);
-    await expect(failure('/api/rooms')).rejects.toThrow('HTTP 502');
+    await expect(failure('/api/rooms')).rejects.toThrow('Server sedang bermasalah');
   });
 
   test('rejects missing configuration before fetching', async () => {
@@ -81,4 +81,33 @@ describe('API transport', () => {
     });
     await expect(api('/api/rooms')).rejects.toThrow('Server terlalu lama merespons');
   });
+});
+
+test('a malformed success response is a contract error, not a connection failure', async () => {
+  const states: boolean[] = [];
+  const api = createApiClient({
+    ...defaults,
+    onConnectionChange: (value) => states.push(value),
+    fetcher: (async () => new Response('<html>gateway</html>')) as Fetcher,
+  });
+  await expect(api('/api/auth/me')).rejects.toMatchObject({ status: 502, uncertain: true });
+  expect(states).toEqual([true]);
+});
+
+test('pre-cancelled reads do not hit the network or change connection state', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  const states: boolean[] = [];
+  const api = createApiClient({
+    ...defaults,
+    onConnectionChange: (value) => states.push(value),
+    fetcher: (async () => {
+      throw new Error('must not fetch');
+    }) as Fetcher,
+  });
+  await expect(api('/api/rooms', { signal: controller.signal })).rejects.toMatchObject({
+    kind: 'cancelled',
+    uncertain: false,
+  });
+  expect(states).toEqual([]);
 });
