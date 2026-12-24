@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { isRunningInExpoGo } from 'expo';
 import * as Device from 'expo-device';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { useAuth } from './auth';
@@ -6,8 +7,8 @@ import { registerAndroidPushDevice, getRegisteredAndroidPushDeviceId } from './p
 
 export function pushTestUnavailableReason(): string | null {
   if (Platform.OS !== 'android') return 'Tes push ini tersedia pada aplikasi Android.';
-  if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient)
-    return 'Gunakan APK development SegarLaut untuk menguji push.';
+  if (isRunningInExpoGo() || Constants.executionEnvironment === ExecutionEnvironment.StoreClient)
+    return 'Push FCM tidak tersedia di Expo Go. Buka APK SegarLaut hasil build EAS untuk menguji push.';
   if (!Device.isDevice) return 'Gunakan HP Android untuk tes push ini.';
   if (process.env.EXPO_PUBLIC_PUSH_ENABLED !== 'true')
     return 'Push notifikasi belum diaktifkan pada build ini.';

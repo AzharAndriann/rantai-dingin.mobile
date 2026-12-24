@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
+import { isRunningInExpoGo } from 'expo';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Device from 'expo-device';
 import { router } from 'expo-router';
@@ -20,6 +21,7 @@ export function usePushSetup() {
       process.env.EXPO_PUBLIC_PUSH_ENABLED !== 'true' ||
       !Device.isDevice ||
       Platform.OS !== 'android' ||
+      isRunningInExpoGo() ||
       Constants.executionEnvironment === ExecutionEnvironment.StoreClient
     )
       return;
