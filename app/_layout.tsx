@@ -29,6 +29,7 @@ function SessionNavigator() {
       <Stack screenOptions={{ headerShown: false, headerTransparent: false }}>
         <Stack.Protected guard={!!session} redirectTo="login">
           <Stack.Screen name="(app)" />
+          <Stack.Screen name="market-prices" />
           <Stack.Protected guard={session?.user.role === 'MANAGER'}>
             <Stack.Screen name="offers" />
             <Stack.Screen name="email" />

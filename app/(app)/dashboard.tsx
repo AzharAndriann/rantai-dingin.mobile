@@ -24,6 +24,7 @@ import {
 } from '@/components/dashboard/DashboardPanels';
 
 const actions = [
+  { label: 'Harga pasar', icon: 'stats-chart-outline' as const, route: '/market-prices' },
   { label: 'Penawaran', icon: 'pricetags-outline' as const, route: '/offers' },
   { label: 'Status email', icon: 'mail-outline' as const, route: '/email' },
   { label: 'Tambah batch', icon: 'add-circle-outline' as const, route: '/batch/new' },
