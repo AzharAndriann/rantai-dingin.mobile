@@ -7,6 +7,7 @@ import {
   checkedListPage as checkedPage,
   ApiRequestError as ChatApiError,
 } from '../request';
+import { accessConfig } from '../access';
 import { checkedChatJob, checkedSendResponse } from './contract';
 import type { ApiListResponse } from '../base';
 import type {
@@ -26,17 +27,26 @@ export const isChatJobActive = (job: ChatJob) => ['QUEUED', 'RUNNING'].includes(
 export const getChatMessages = async (query: ChatQuery, signal?: AbortSignal) =>
   checkedPage(
     await chatRequest(() =>
-      axiosClient.get<ApiListResponse<ChatMessage>>('/api/chat', { params: query, signal }),
+      axiosClient.get<ApiListResponse<ChatMessage>>('/api/chat', {
+        ...accessConfig(),
+        params: query,
+        signal,
+      }),
     ),
     query.page ?? 1,
   );
 
 export const sendChatMessage = async (payload: SendChatPayload): Promise<SendChatResponse> => {
+  const config = accessConfig();
   const response = await chatRequest(() =>
     axiosClient.post<unknown>(
       '/api/chat',
       { message: payload.message, async: true },
-      { headers: { 'Idempotency-Key': payload.idempotency_key }, timeout: 30_000 },
+      {
+        ...config,
+        headers: { ...config.headers, 'Idempotency-Key': payload.idempotency_key },
+        timeout: 30_000,
+      },
     ),
   );
   return checkedSendResponse(response);
@@ -45,13 +55,16 @@ export const sendChatMessage = async (payload: SendChatPayload): Promise<SendCha
 export const getChatJob = async (id: string, signal?: AbortSignal): Promise<ChatJob> =>
   checkedChatJob(
     await chatRequest(() =>
-      axiosClient.get<unknown>('/api/agent-jobs/' + encodeURIComponent(id), { signal }),
+      axiosClient.get<unknown>('/api/agent-jobs/' + encodeURIComponent(id), {
+        ...accessConfig(),
+        signal,
+      }),
     ),
     id,
   );
 
 export const clearChatHistory = (): Promise<ClearChatResponse> =>
-  chatRequest(() => axiosClient.delete<ClearChatResponse>('/api/chat'));
+  chatRequest(() => axiosClient.delete<ClearChatResponse>('/api/chat', accessConfig()));
 
 // Recover recent conversation jobs on navigation/relaunch, including failed jobs.
 // SYSTEM jobs never become part of the user's conversation.
@@ -62,6 +75,7 @@ export async function getRecentChatJobs(userId: string, signal?: AbortSignal): P
     const response = checkedPage(
       await chatRequest(() =>
         axiosClient.get<ApiListResponse<ChatJob>>('/api/agent-jobs', {
+          ...accessConfig(),
           params: { page, page_size: 100 },
           signal,
         }),
@@ -162,7 +176,11 @@ export const useChatModule = () => {
     useMutation({
       mutationFn: (id: string) =>
         chatRequest(() =>
-          axiosClient.post<ChatJob>('/api/agent-jobs/' + encodeURIComponent(id) + '/cancel'),
+          axiosClient.post<ChatJob>(
+            '/api/agent-jobs/' + encodeURIComponent(id) + '/cancel',
+            {},
+            accessConfig(),
+          ),
         ),
       retry: false,
       onSettled: async () => {
