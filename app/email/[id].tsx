@@ -1,5 +1,6 @@
 import { Text } from 'react-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { canRetryDelivery } from '@/api/delivery/validation';
 import { useDeliveryModule } from '@/api/delivery';
 import { useAuth } from '@/lib/auth';
 import { FeaturePage } from '@/components/FeaturePage';
@@ -16,9 +17,6 @@ export default function DeliveryDetail() {
   const action = useAction();
   if (!manager) return <Redirect href="/" />;
   const item = detail.data;
-  const retryWindow =
-    !item?.first_attempt_at ||
-    detail.dataUpdatedAt - Date.parse(item.first_attempt_at) < 23 * 60 * 60 * 1000;
   return (
     <FeaturePage backTo="/email" title="Detail pengiriman email">
       {!item ? (
@@ -59,12 +57,7 @@ export default function DeliveryDetail() {
             label="Ulangi pengiriman"
             description="Masukkan kembali pekerjaan email gagal ke antrean. Backend memeriksa stok, penawaran, persetujuan, batas percobaan, dan jendela pengiriman."
             disabled={
-              detail.isError ||
-              detail.isFetching ||
-              item.uncertain ||
-              item.status !== 'FAILED' ||
-              item.attempts >= 5 ||
-              !retryWindow
+              detail.isError || detail.isFetching || !canRetryDelivery(item, detail.dataUpdatedAt)
             }
             refresh={detail.refetch}
             execute={() => action.mutateAsync({ id, action: 'retry' })}
