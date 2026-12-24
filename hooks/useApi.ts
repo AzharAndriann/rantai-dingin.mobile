@@ -11,6 +11,8 @@ import type {
 } from '@/lib/types';
 import { uploadBatchPhoto, type PhotoAsset } from '@/lib/photo-upload';
 import type { ApiListResponse } from '@/api/base';
+import { checkedListPage, ApiRequestError } from '@/api/request';
+import { checkedBatchPhoto } from '@/api/batch/validation';
 
 const PAGE_SIZE = 50;
 
@@ -25,7 +27,9 @@ export const useBatchPhoto = (id: string, enabled: boolean) =>
   useQuery({
     queryKey: ['batch-photo', id],
     queryFn: ({ signal }) =>
-      api<{ photo_url: string }>(`/api/batches/${encodeURIComponent(id)}/photo`, { signal }),
+      api<{ photo_url: string }>(`/api/batches/${encodeURIComponent(id)}/photo`, { signal }).then(
+        checkedBatchPhoto,
+      ),
     enabled,
     staleTime: 240_000,
   });
@@ -82,10 +86,17 @@ export const useNotifications = () =>
   useInfiniteQuery({
     queryKey: ['notifications'],
     initialPageParam: 1,
-    queryFn: ({ pageParam, signal }) =>
-      api<NotificationPage>(`/api/notifications?page=${pageParam}&page_size=${PAGE_SIZE}`, {
-        signal,
-      }),
+    queryFn: async ({ pageParam, signal }) => {
+      const page = checkedListPage(
+        await api<NotificationPage>(`/api/notifications?page=${pageParam}&page_size=${PAGE_SIZE}`, {
+          signal,
+        }),
+        pageParam,
+      );
+      if (page.data.some((item) => typeof item.title !== 'string' || typeof item.body !== 'string'))
+        throw new ApiRequestError('Respons notifikasi tidak sesuai kontrak backend.', 502);
+      return page;
+    },
     getNextPageParam: ({ meta }) => (meta.page < meta.total_page ? meta.page + 1 : undefined),
     select: (result) => ({ ...result, pages: result.pages.map((p) => p.data) }),
     refetchInterval: 30_000,
@@ -99,7 +110,10 @@ export const useUnreadCount = () =>
         '/api/notifications/unread-count',
         { signal },
       );
-      return typeof data === 'number' ? data : (data.count ?? data.unread_count ?? 0);
+      const count = typeof data === 'number' ? data : (data?.count ?? data?.unread_count);
+      if (!Number.isSafeInteger(count) || (count ?? -1) < 0)
+        throw new ApiRequestError('Jumlah notifikasi tidak valid. Coba muat ulang.', 502);
+      return count!;
     },
     refetchInterval: 30_000,
   });
@@ -137,6 +151,16 @@ export const useRoomReadings = (id: string, enabled: boolean) =>
         `/api/rooms/${encodeURIComponent(id)}/readings?page=1&page_size=2000`,
         { signal },
       );
+      checkedListPage(result, 1);
+      if (
+        !result.room ||
+        typeof result.room.name !== 'string' ||
+        !Number.isFinite(result.room.max_temp_c) ||
+        result.data.some(
+          (item) => !Number.isFinite(item.temp_c) || typeof item.recorded_at !== 'string',
+        )
+      )
+        throw new ApiRequestError('Respons riwayat suhu tidak sesuai kontrak backend.', 502);
       return {
         room: result.room,
         readings: result.data,
@@ -151,6 +175,18 @@ export const useRoomReadings = (id: string, enabled: boolean) =>
 export const useProfile = () =>
   useQuery({
     queryKey: ['profile'],
-    queryFn: async ({ signal }) => (await api<{ user: Profile }>('/api/auth/me', { signal })).user,
+    queryFn: async ({ signal }) => {
+      const result = await api<{ user: Profile }>('/api/auth/me', { signal });
+      if (
+        !result?.user ||
+        typeof result.user.id !== 'string' ||
+        typeof result.user.name !== 'string' ||
+        typeof result.user.email !== 'string' ||
+        !['MANAGER', 'STAFF'].includes(result.user.role) ||
+        typeof result.user.cooperative?.name !== 'string'
+      )
+        throw new ApiRequestError('Respons profil tidak sesuai kontrak backend.', 502);
+      return result.user;
+    },
     staleTime: 60_000,
   });

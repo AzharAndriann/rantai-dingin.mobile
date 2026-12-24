@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import { useAuth } from '@/lib/auth';
 import { getStockOptions, getStockSnapshot, stockServerSearch } from './stock';
 import { createBatchOperations } from './operations';
+import { checkedBatchDetail, checkedBatchPhoto } from './validation';
 const batchOperations = createBatchOperations(axiosClient, () => useAuth.getState().session);
 
 function useStopInactiveStock(enabled: boolean, search: string, userId: string | undefined) {
@@ -29,11 +30,13 @@ export const getBatches = (
   signal?: AbortSignal,
 ): Promise<ApiListResponse<Batch>> => resourcePage('/api/batches', query, signal);
 export const getBatchDetail = (id: string, signal?: AbortSignal) =>
-  apiRequest(() => axiosClient.get<Batch>('/api/batches/' + encodeURIComponent(id), { signal }));
+  apiRequest(() =>
+    axiosClient.get<Batch>('/api/batches/' + encodeURIComponent(id), { signal }),
+  ).then(checkedBatchDetail);
 export const getBatchPhoto = (id: string, signal?: AbortSignal) =>
   apiRequest(() =>
     axiosClient.get<BatchPhoto>('/api/batches/' + encodeURIComponent(id) + '/photo', { signal }),
-  );
+  ).then(checkedBatchPhoto);
 
 // api hook
 export const useBatchModule = () => {

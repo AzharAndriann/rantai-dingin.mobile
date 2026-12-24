@@ -48,7 +48,16 @@ export default function NotificationsScreen() {
         </Pressable>
       </View>
 
-      {actionError ? <Text style={styles.error}>Gagal menandai: {actionError.message}</Text> : null}
+      {actionError ? (
+        <Text accessibilityRole="alert" style={styles.error}>
+          Gagal menandai: {actionError.message}
+        </Text>
+      ) : null}
+      {list.error && list.data && (
+        <Text accessibilityRole="alert" style={styles.error}>
+          Pembaruan notifikasi gagal. Data sebelumnya tetap ditampilkan. {list.error.message}
+        </Text>
+      )}
 
       <FlatList
         data={items}
