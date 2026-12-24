@@ -457,7 +457,75 @@ registrasi baru. Jika sedang offline, logout tetap berlangsung dan pelepasan ser
 effort; notifikasi lama masih mungkin diterima sampai perangkat berhasil dilepas atau token terikat
 ke akun yang login berikutnya. OS juga dapat menampilkan pesan yang sudah berada dalam antreannya.
 
-### Pemeriksaan saat pengujian nanti
+### Fitur operasional lanjutan
+
+Menu tambahan dapat diakses dari dashboard MANAGER atau halaman Profil:
+
+| Fitur                        | Route FE                          | Akses          |
+| ---------------------------- | --------------------------------- | -------------- |
+| Draf dan detail penawaran    | /offers, /offers/new, /offers/:id | MANAGER        |
+| Pemantauan email             | /email, /email/:id                | MANAGER        |
+| Harga KKP dan acuan per ikan | /market-prices                    | MANAGER, STAFF |
+| Pengguna dan peran           | /manage/users                     | MANAGER        |
+| Ruang dan batas suhu         | /manage/rooms                     | MANAGER        |
+| Master jenis ikan            | /manage/species                   | MANAGER        |
+| Suhu manual                  | /temperature/new                  | MANAGER, STAFF |
+| Ubah password                | /ubah-password, melalui Profil    | MANAGER, STAFF |
+
+Penawaran memakai POST /api/offers untuk menyimpan draf. Pengajuan pengiriman
+memakai /api/offers/:id/request-send, lalu membuka detail persetujuan; langkah
+ini belum mengirim email. Pengiriman baru dibuat setelah persetujuan dieksekusi.
+Halaman email membaca status, penerima, subjek, percobaan, dan kegagalan.
+Retry hanya ditawarkan untuk FAILED dengan sisa percobaan serta jendela yang
+masih berlaku; pembatalan hanya untuk QUEUED. Backend tetap memeriksa stok dan
+persetujuan. REVIEW_REQUIRED dan penerimaan tidak pasti meminta peninjauan;
+ACCEPTED tidak dipresentasikan sebagai email telah dibaca/diterima pembeli.
+
+Harga pasar menampilkan sumber KKP, tanggal, lokasi, harga produsen, dan
+penanda data lama. Pilihan jenis ikan dapat menampilkan kutipan nama persis
+atau kelompok nama beserta peringatan backend. Harga referensi master diberi
+label tersendiri dan tidak digunakan sebagai pengganti harga pasar secara diam-diam.
+
+Pengelolaan data memakai modul API per fitur dan komponen formulir bersama,
+dengan pencarian, pagination, detail sebelum edit, batas nilai sesuai backend,
+dan konfirmasi sebelum hapus/nonaktifkan. Akun sendiri tidak dapat dinonaktifkan
+melalui tombol daftar. Perubahan akses/password akun sendiri mengakhiri sesi;
+penolakan pengelola terakhir atau data yang masih digunakan ditampilkan dari
+server. Perubahan master spesies dapat mengosongkan estimasi batch aktif.
+
+Buyer kini memakai error API yang dinormalisasi, pencarian nama/kontak/channel,
+pilihan spesies sampai seluruh halaman termuat, dan konfirmasi hapus yang
+bekerja di browser maupun native. Harga buyer boleh kosong sesuai kontrak BE.
+Form edit diinisialisasi saat data siap agar refresh tidak menimpa isian pengguna.
+Penilaian ulang foto tersedia di detail batch aktif yang mempunyai foto dan
+memerlukan konfirmasi karena memakai kuota layanan AI.
+
+Form suhu manual membutuhkan endpoint BE POST /api/rooms/:id/readings versi
+terbaru. Request menggunakan sesi akun, bukan kunci perangkat. Server menetapkan
+waktu/sumber, membatasi koperasi ruang, menyimpan audit, dan memproses peringatan
+jika status berubah. Klien menahan pengiriman ulang ketika hasil POST belum
+pasti dan menyediakan pemeriksaan bacaan terbaru. Tidak diperlukan migrasi baru.
+
+Untuk CRUD dari browser, deploy juga perubahan metode CORS backend yang
+mengizinkan PATCH dan DELETE pada origin yang sudah dikonfigurasi. Form foto
+batch memakai File browser untuk multipart web dan descriptor URI pada native.
+Dialog pemilihan foto/sukses web tidak bergantung pada Alert native.
+
+Jika Metro menampilkan 500 saat memuat bundle, tslib sudah ditambahkan sebagai
+dependensi library grafik. Konfigurasi NativeWind memakai darkMode class agar
+pengaturan tema Expo Web tidak berbenturan. Setelah mengambil perubahan:
+
+```sh
+bun install --frozen-lockfile
+bun run web --clear
+```
+
+Dokumentasi ini tidak menandakan pengiriman email, push, panggilan AI, perubahan
+DB, atau deployment sudah diuji/dijalankan. Pengujian integrasi nyata tetap
+ditunda. Issue laporan, penggantian data dummy staf, filter grafik suhu, dan
+finalisasi FCM dikerjakan terpisah dari penambahan fitur di bagian ini.
+
+## Pemeriksaan saat pengujian nanti
 
 - `GET /api/notifications/devices` dengan JWT pengguna harus menampilkan perangkat Android.
 - Upload suhu tetap melalui backend `POST /api/ingest/temperature` memakai `x-device-key`.
@@ -473,6 +541,74 @@ Konfigurasi backend dan format payload dijelaskan di
 Pengiriman pada HP, kredensial Firebase, build APK, serta foreground/background belum diuji pada
 perubahan ini. iOS belum didaftarkan ke backend melalui hook ini; token native iOS adalah APNs dan
 tidak boleh diperlakukan sebagai token FCM Android.
+
+## Fitur operasional lanjutan
+
+Menu tambahan dapat diakses dari dashboard MANAGER atau halaman Profil:
+
+| Fitur                        | Route FE                          | Akses          |
+| ---------------------------- | --------------------------------- | -------------- |
+| Draf dan detail penawaran    | /offers, /offers/new, /offers/:id | MANAGER        |
+| Pemantauan email             | /email, /email/:id                | MANAGER        |
+| Harga KKP dan acuan per ikan | /market-prices                    | MANAGER, STAFF |
+| Pengguna dan peran           | /manage/users                     | MANAGER        |
+| Ruang dan batas suhu         | /manage/rooms                     | MANAGER        |
+| Master jenis ikan            | /manage/species                   | MANAGER        |
+| Suhu manual                  | /temperature/new                  | MANAGER, STAFF |
+| Ubah password                | /ubah-password, melalui Profil    | MANAGER, STAFF |
+
+Penawaran memakai POST /api/offers untuk menyimpan draf. Pengajuan pengiriman
+memakai /api/offers/:id/request-send, lalu membuka detail persetujuan; langkah
+ini belum mengirim email. Pengiriman baru dibuat setelah persetujuan dieksekusi.
+Halaman email membaca status, penerima, subjek, percobaan, dan kegagalan.
+Retry hanya ditawarkan untuk FAILED dengan sisa percobaan serta jendela yang
+masih berlaku; pembatalan hanya untuk QUEUED. Backend tetap memeriksa stok dan
+persetujuan. REVIEW_REQUIRED dan penerimaan tidak pasti meminta peninjauan;
+ACCEPTED tidak dipresentasikan sebagai email telah dibaca/diterima pembeli.
+
+Harga pasar menampilkan sumber KKP, tanggal, lokasi, harga produsen, dan
+penanda data lama. Pilihan jenis ikan dapat menampilkan kutipan nama persis
+atau kelompok nama beserta peringatan backend. Harga referensi master diberi
+label tersendiri dan tidak digunakan sebagai pengganti harga pasar secara diam-diam.
+
+Pengelolaan data memakai modul API per fitur dan komponen formulir bersama,
+dengan pencarian, pagination, detail sebelum edit, batas nilai sesuai backend,
+dan konfirmasi sebelum hapus/nonaktifkan. Akun sendiri tidak dapat dinonaktifkan
+melalui tombol daftar. Perubahan akses/password akun sendiri mengakhiri sesi;
+penolakan pengelola terakhir atau data yang masih digunakan ditampilkan dari
+server. Perubahan master spesies dapat mengosongkan estimasi batch aktif.
+
+Buyer kini memakai error API yang dinormalisasi, pencarian nama/kontak/channel,
+pilihan spesies sampai seluruh halaman termuat, dan konfirmasi hapus yang
+bekerja di browser maupun native. Harga buyer boleh kosong sesuai kontrak BE.
+Form edit diinisialisasi saat data siap agar refresh tidak menimpa isian pengguna.
+Penilaian ulang foto tersedia di detail batch aktif yang mempunyai foto dan
+memerlukan konfirmasi karena memakai kuota layanan AI.
+
+Form suhu manual membutuhkan endpoint BE POST /api/rooms/:id/readings versi
+terbaru. Request menggunakan sesi akun, bukan kunci perangkat. Server menetapkan
+waktu/sumber, membatasi koperasi ruang, menyimpan audit, dan memproses peringatan
+jika status berubah. Klien menahan pengiriman ulang ketika hasil POST belum
+pasti dan menyediakan pemeriksaan bacaan terbaru. Tidak diperlukan migrasi baru.
+
+Untuk CRUD dari browser, deploy juga perubahan metode CORS backend yang
+mengizinkan PATCH dan DELETE pada origin yang sudah dikonfigurasi. Form foto
+batch memakai File browser untuk multipart web dan descriptor URI pada native.
+Dialog pemilihan foto/sukses web tidak bergantung pada Alert native.
+
+Jika Metro menampilkan 500 saat memuat bundle, tslib sudah ditambahkan sebagai
+dependensi library grafik. Konfigurasi NativeWind memakai darkMode class agar
+pengaturan tema Expo Web tidak berbenturan. Setelah mengambil perubahan:
+
+```sh
+bun install --frozen-lockfile
+bun run web --clear
+```
+
+Dokumentasi ini tidak menandakan pengiriman email, push, panggilan AI, perubahan
+DB, atau deployment sudah diuji/dijalankan. Pengujian integrasi nyata tetap
+ditunda. Issue laporan, penggantian data dummy staf, filter grafik suhu, dan
+finalisasi FCM dikerjakan terpisah dari penambahan fitur di bagian ini.
 
 ## Pemeriksaan
 
