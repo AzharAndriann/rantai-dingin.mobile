@@ -17,7 +17,8 @@ export default function DeliveryDetail() {
   if (!manager) return <Redirect href="/" />;
   const item = detail.data;
   const retryWindow =
-    !item?.first_attempt_at || Date.now() - Date.parse(item.first_attempt_at) < 23 * 60 * 60 * 1000;
+    !item?.first_attempt_at ||
+    detail.dataUpdatedAt - Date.parse(item.first_attempt_at) < 23 * 60 * 60 * 1000;
   return (
     <FeaturePage title="Detail pengiriman email">
       {!item ? (
