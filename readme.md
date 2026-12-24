@@ -86,6 +86,37 @@ lama dari riwayat Expo Go. HP dan komputer harus berada pada Wi-Fi yang sama.
 
 `bun run start` kini selalu memilih Expo Go. Development build menggunakan `bun run start:dev`.
 
+## Membuka lewat browser komputer
+
+Dukungan Expo Web memakai dependensi sesuai SDK proyek, mengikuti
+[panduan web Expo](https://docs.expo.dev/workflow/web/). Dari root mobile:
+
+```sh
+bun run web
+```
+
+Buka `http://localhost:3001`. Isi `EXPO_PUBLIC_API_URL` sendiri dengan alamat
+backend yang dapat dijangkau browser. Backend perlu mengizinkan origin
+`http://localhost:3001` lewat `CORS_ORIGIN`; beberapa origin dapat dipisahkan
+koma. Restart server development setelah mengubah konfigurasi. Nilai konfigurasi
+lokal tidak dimasukkan ke Git.
+
+Web memakai sessionStorage per tab untuk sesi login; refresh tetap mempertahankan
+sesi pada tab tersebut, sedangkan native tetap memakai SecureStore. FCM Android
+tidak didaftarkan oleh browser. Hanya nilai publik boleh masuk EXPO_PUBLIC_*.
+
+Untuk menyiapkan situs produksi:
+
+```sh
+bun run build:web
+```
+
+Hasil web SPA berada di `dist/`. Hosting statis harus mengarahkan route aplikasi
+yang bukan file aset ke `index.html` supaya refresh URL langsung tetap berfungsi.
+Atur EXPO_PUBLIC_API_URL ke backend HTTPS saat build dan tambahkan origin situs
+ke CORS_ORIGIN backend. Proyek belum dipublikasikan ke hosting oleh perubahan ini.
+Build dan pengujian browser tetap mengikuti jadwal pengujian terpisah.
+
 ## Fitur
 
 - Login, penyimpanan sesi di SecureStore, navigasi terlindungi, penanganan HTTP 401, dan cache terpisah

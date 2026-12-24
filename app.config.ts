@@ -12,7 +12,8 @@ const config: ExpoConfig = {
   scheme: 'segarlaut',
   orientation: 'portrait',
   userInterfaceStyle: 'light',
-  platforms: ['android', 'ios'],
+  platforms: ['android', 'ios', 'web'],
+  web: { bundler: 'metro', output: 'single' },
   plugins: [
     'expo-router',
     'expo-secure-store',

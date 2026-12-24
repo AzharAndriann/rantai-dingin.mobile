@@ -1,21 +1,9 @@
 import * as SecureStore from 'expo-secure-store';
 import type { Session } from './types';
+import { isSession } from './session-validation';
+export { isSession } from './session-validation';
 
 const SESSION_KEY = 'segarlaut.session';
-
-export function isSession(value: unknown): value is Session {
-  if (!value || typeof value !== 'object') return false;
-  const candidate = value as Partial<Session>;
-  return (
-    typeof candidate.token === 'string' &&
-    candidate.token.length > 0 &&
-    !!candidate.user &&
-    typeof candidate.user.id === 'string' &&
-    typeof candidate.user.name === 'string' &&
-    typeof candidate.user.coop_id === 'string' &&
-    ['MANAGER', 'STAFF'].includes(candidate.user.role)
-  );
-}
 
 export const sessionStore = {
   async get(): Promise<Session | null> {
