@@ -24,6 +24,10 @@ export default function Profile() {
           </View>
           {query.error && <Text className="text-red-600">{query.error.message}</Text>}
           <FeatureButton label="Ubah password" onPress={() => router.push('/ubah-password')} />
+          <FeatureButton
+            label="Catat suhu manual"
+            onPress={() => router.push('/temperature/new')}
+          />
           <FeatureButton label="Harga pasar" onPress={() => router.push('/market-prices')} />
           {profile.role === 'MANAGER' && (
             <FeatureButton label="Kelola data koperasi" onPress={() => router.push('/manage')} />

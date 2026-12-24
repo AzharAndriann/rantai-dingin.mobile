@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -163,10 +164,25 @@ function GrafikTren({ rentang }: { rentang: Rentang }) {
       {lebar > 0 ? (
         <Svg width={lebar} height={TINGGI_GRAFIK}>
           {[0, 2, 4, 6, 8].map((v) => (
-            <Line key={v} x1={kiri} x2={kiri + areaW} y1={py(v)} y2={py(v)} stroke="#E5E7EB" strokeWidth={1} />
+            <Line
+              key={v}
+              x1={kiri}
+              x2={kiri + areaW}
+              y1={py(v)}
+              y2={py(v)}
+              stroke="#E5E7EB"
+              strokeWidth={1}
+            />
           ))}
           {[0, 2, 4, 6, 8].map((v) => (
-            <SvgText key={'t' + v} x={kiri - 6} y={py(v) + 3} fontSize={9} fill="#6B7280" textAnchor="end">
+            <SvgText
+              key={'t' + v}
+              x={kiri - 6}
+              y={py(v) + 3}
+              fontSize={9}
+              fill="#6B7280"
+              textAnchor="end"
+            >
               {v + ' °C'}
             </SvgText>
           ))}
@@ -191,15 +207,15 @@ function GrafikTren({ rentang }: { rentang: Rentang }) {
           {nilai.map((seri, s) => {
             const terakhir = seri[seri.length - 1] ?? 0;
             return (
-                <Circle
+              <Circle
                 key={'c' + s}
                 cx={px(seri.length - 1)}
                 cy={py(terakhir)}
                 r={3.5}
                 fill={WARNA_SERI[s]}
-                />
+              />
             );
-            })}
+          })}
           {label.map((l, i) => (
             <SvgText
               key={'l' + i}
@@ -220,13 +236,16 @@ function GrafikTren({ rentang }: { rentang: Rentang }) {
 
 const GAYA_BADGE_LOG = {
   Normal: { kotak: 'rounded-full bg-[#DDF5EA] px-2 py-0.5', teks: 'text-[10px] text-[#1F5C4A]' },
-  'Suhu tinggi': { kotak: 'rounded-full bg-[#FDF0DC] px-2 py-0.5', teks: 'text-[10px] text-orange-700' },
+  'Suhu tinggi': {
+    kotak: 'rounded-full bg-[#FDF0DC] px-2 py-0.5',
+    teks: 'text-[10px] text-orange-700',
+  },
 };
 
 export default function SuhuStaff() {
   const [rentang, setRentang] = useState<Rentang>('24 jam');
   const { data: profil } = useProfile();
-    const petugas = profil?.name ?? 'Staf';
+  const petugas = profil?.name ?? 'Staf';
 
   const tanggal = new Date().toLocaleDateString('id-ID', {
     weekday: 'long',
@@ -247,7 +266,7 @@ export default function SuhuStaff() {
             <NotificationBell />
             <Pressable
               onPress={() => {
-                // TODO: arahkan ke form catat suhu manual
+                router.push('/temperature/new');
               }}
               android_ripple={{ color: '#ffffff33' }}
               className="rounded-xl bg-[#1F5C4A] px-4 py-3"
@@ -274,9 +293,15 @@ export default function SuhuStaff() {
               <Pressable
                 key={r}
                 onPress={() => setRentang(r)}
-                className={rentang === r ? 'rounded-lg bg-[#1F5C4A] px-3 py-1.5' : 'rounded-lg bg-gray-100 px-3 py-1.5'}
+                className={
+                  rentang === r
+                    ? 'rounded-lg bg-[#1F5C4A] px-3 py-1.5'
+                    : 'rounded-lg bg-gray-100 px-3 py-1.5'
+                }
               >
-                <Text className={rentang === r ? 'text-xs text-white' : 'text-xs text-gray-600'}>{r}</Text>
+                <Text className={rentang === r ? 'text-xs text-white' : 'text-xs text-gray-600'}>
+                  {r}
+                </Text>
               </Pressable>
             ))}
           </View>
@@ -302,7 +327,10 @@ export default function SuhuStaff() {
 
           {DAFTAR_LOG.map((l, i) => {
             const gaya = GAYA_BADGE_LOG[l.status];
-            const warnaSuhu = l.suhu > BATAS ? 'text-sm font-bold text-orange-700' : 'text-sm font-bold text-[#123232]';
+            const warnaSuhu =
+              l.suhu > BATAS
+                ? 'text-sm font-bold text-orange-700'
+                : 'text-sm font-bold text-[#123232]';
             return (
               <View key={i} className="border-t border-gray-100 py-3">
                 <View className="flex-row items-center justify-between">
@@ -314,7 +342,7 @@ export default function SuhuStaff() {
                 <View className="mt-1 flex-row items-center justify-between">
                   <Text className="text-xs text-gray-500">
                     {l.sumber === 'Manual' ? 'Manual (' + petugas + ')' : l.sumber}
-                    </Text>
+                  </Text>
                   <View className={gaya.kotak}>
                     <Text className={gaya.teks}>{l.status}</Text>
                   </View>
