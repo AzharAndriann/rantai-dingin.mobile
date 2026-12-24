@@ -52,7 +52,7 @@ export default function Dashboard() {
   const attention = (counts?.red ?? 0) + (counts?.yellow ?? 0);
   const stale = data?.rooms.filter((room) => room.reading_stale).length ?? 0;
   return (
-    <SafeAreaView edges={['top']} className="flex-1 bg-[#f3f6f3]">
+    <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-[#f3f6f3]">
       <ScrollView
         contentContainerStyle={{ flexGrow: 1 }}
         refreshControl={
@@ -74,7 +74,7 @@ export default function Dashboard() {
           }}
         >
           <View className="flex-row flex-wrap items-start justify-between gap-4">
-            <View style={{ flex: 1, minWidth: 210 }}>
+            <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 210, minWidth: 0 }}>
               <Text className="mb-2 text-xs font-bold uppercase tracking-widest text-[#30765a]">
                 SegarLaut / Pusat kendali
               </Text>
@@ -232,10 +232,12 @@ export default function Dashboard() {
                     key={action.route}
                     accessibilityRole="button"
                     onPress={() => router.push(action.route)}
-                    className="flex-row items-center gap-2 rounded-xl border border-[#dce7df] bg-white px-4 py-3"
+                    className="min-h-12 max-w-full shrink flex-row items-center gap-2 rounded-xl border border-[#dce7df] bg-white px-4 py-3"
                   >
                     <Ionicons name={action.icon} size={18} color="#19624c" />
-                    <Text className="text-sm font-semibold text-[#19624c]">{action.label}</Text>
+                    <Text className="min-w-0 shrink text-sm font-semibold text-[#19624c]">
+                      {action.label}
+                    </Text>
                   </Pressable>
                 ))}
               </View>

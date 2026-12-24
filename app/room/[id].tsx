@@ -20,6 +20,7 @@ export default function RoomHistory() {
     <ScrollView
       className="flex-1 bg-slate-50"
       contentContainerClassName="p-4 pb-12"
+      contentContainerStyle={{ width: '100%', maxWidth: 1100, alignSelf: 'center' }}
       refreshControl={
         <RefreshControl
           refreshing={query.isRefetching}

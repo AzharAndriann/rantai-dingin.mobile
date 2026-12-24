@@ -115,7 +115,7 @@ function BuyerForm({ item, species }: { item: Buyer | null; species: Species[] }
                 )
               }
               className={
-                'rounded-xl border px-3 py-2 ' +
+                'min-h-11 max-w-full shrink justify-center rounded-xl border px-3 py-2 ' +
                 (checked ? 'border-emerald-700 bg-emerald-50' : 'border-slate-200 bg-white')
               }
             >

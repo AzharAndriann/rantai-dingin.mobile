@@ -1,4 +1,5 @@
 import { ConfirmAction } from '@/components/ConfirmAction';
+import { BackButton } from '@/components/BackButton';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -170,23 +171,19 @@ export default function DetailBatch() {
       //   }}
     >
       <View
-        className="flex-row items-center border-b border-slate-200 bg-white px-4 pb-3"
+        className="w-full max-w-[1100px] flex-row items-center gap-3 self-center border-b border-slate-200 bg-white px-4 pb-3"
         style={{ paddingTop: insets.top + 8 }}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Kembali"
-          onPress={() => router.back()}
-          className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-slate-100 active:bg-slate-200"
-        >
-          <Ionicons name="arrow-back" size={24} color="#0f172a" />
-        </Pressable>
+        <BackButton fallback="/batch" />
 
-        <Text className="text-xl font-bold text-slate-900">Detail {data.code}</Text>
+        <Text className="min-w-0 flex-1 text-xl font-bold text-slate-900">Detail {data.code}</Text>
       </View>
       <ScrollView
         contentContainerClassName="p-4"
         contentContainerStyle={{
+          width: '100%',
+          maxWidth: 900,
+          alignSelf: 'center',
           paddingBottom: 24,
         }}
       >
@@ -212,10 +209,12 @@ export default function DetailBatch() {
 
         {/* Header Batch */}
         <View className="mb-5 gap-2">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-2xl font-bold text-slate-900">{data.code}</Text>
+          <View className="flex-row flex-wrap items-center justify-between gap-3">
+            <Text className="min-w-0 max-w-full shrink text-2xl font-bold text-slate-900">
+              {data.code}
+            </Text>
 
-            <View className={cn('rounded-full px-3 py-1', status.bg)}>
+            <View className={cn('max-w-full rounded-full px-3 py-1', status.bg)}>
               <Text className={cn('text-xs font-semibold', status.text)}>{status.label}</Text>
             </View>
           </View>
@@ -253,7 +252,7 @@ export default function DetailBatch() {
             execute={() => assess.mutateAsync()}
           />
 
-          <View className="flex-row items-center justify-between">
+          <View className="flex-row flex-wrap items-center justify-between gap-3">
             <Text className="text-slate-500">Quality score</Text>
 
             <Text className="text-2xl font-bold text-sky-600">{data.quality_score}</Text>
@@ -344,7 +343,7 @@ export default function DetailBatch() {
 
       {/* Bottom Action */}
       <View
-        className="flex-row gap-3 border-t border-slate-200 bg-white px-4 pt-3"
+        className="w-full max-w-[900px] flex-row flex-wrap gap-3 self-center border-t border-slate-200 bg-white px-4 pt-3"
         style={{
           paddingBottom: insets.bottom + 12,
         }}
@@ -353,7 +352,8 @@ export default function DetailBatch() {
           accessibilityRole="button"
           disabled={true}
           onPress={handleDelete}
-          className="flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-red-600 py-3"
+          accessibilityState={{ disabled: true }}
+          className="min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-red-600 px-3 py-3 opacity-40"
         >
           {false ? (
             <ActivityIndicator color="#dc2626" />
@@ -370,11 +370,11 @@ export default function DetailBatch() {
           accessibilityRole="button"
           disabled={false}
           onPress={handleEdit}
-          className="flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-sky-600 py-3"
+          className="min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-sky-600 px-3 py-3"
         >
           <Ionicons name="create-outline" size={20} color="white" />
 
-          <Text className="font-semibold text-white">Edit batch</Text>
+          <Text className="min-w-0 shrink text-center font-semibold text-white">Ubah batch</Text>
         </Pressable>
       </View>
     </View>

@@ -12,7 +12,7 @@ export function ApprovalCard({ item }: { item: Approval }) {
       onPress={() => router.push('/approval/detail/' + encodeURIComponent(item.id))}
       className="mb-3 gap-3 rounded-2xl border border-slate-200 bg-white p-4"
     >
-      <View className="flex-row items-start justify-between gap-2">
+      <View className="flex-row flex-wrap items-start justify-between gap-2">
         <ApprovalStatusBadge status={item.status} />
         <Text className="text-xs text-slate-400">{relativeTime(item.created_at)}</Text>
       </View>

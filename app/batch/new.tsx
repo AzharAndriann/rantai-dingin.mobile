@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { QueryFeedback } from '@/components/QueryFeedback';
@@ -49,7 +50,7 @@ function Choices({
             disabled={disabled}
             onPress={() => onChange(option.id)}
             className={cn(
-              'rounded-xl border px-4 py-3',
+              'min-h-12 max-w-full shrink rounded-xl border px-4 py-3',
               value === option.id ? 'border-sky-600 bg-sky-50' : 'border-slate-200 bg-white',
             )}
           >
@@ -65,6 +66,7 @@ function Choices({
 
 export default function NewBatch() {
   const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
 
   // API Modules
   const { useListRooms } = useRoomModule();
@@ -248,13 +250,18 @@ export default function NewBatch() {
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-slate-50"
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={headerHeight}
     >
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         contentContainerClassName="p-4"
         contentContainerStyle={{
-          paddingBottom: insets.bottom + 24,
+          width: '100%',
+          maxWidth: 760,
+          alignSelf: 'center',
+          paddingBottom: insets.bottom + 32,
         }}
       >
         <Text className="mb-6 text-slate-500">
@@ -266,7 +273,7 @@ export default function NewBatch() {
 
         <TextInput
           accessibilityLabel="Kode batch"
-          className="mb-5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900"
+          className="mb-5 min-h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-900"
           placeholder="Contoh: TUNA-001"
           maxLength={80}
           autoCapitalize="characters"
@@ -280,7 +287,7 @@ export default function NewBatch() {
 
         <TextInput
           accessibilityLabel="Nama nelayan"
-          className="mb-5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900"
+          className="mb-5 min-h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-900"
           placeholder="Nama pemasok ikan"
           maxLength={120}
           value={fisherman}
@@ -293,7 +300,7 @@ export default function NewBatch() {
 
         <TextInput
           accessibilityLabel="Berat dalam kilogram"
-          className="mb-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900"
+          className="mb-2 min-h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-900"
           placeholder="Contoh: 25,5"
           keyboardType="decimal-pad"
           value={weight}
@@ -352,7 +359,7 @@ export default function NewBatch() {
           />
         )}
 
-        <View className="mb-6 flex-row gap-2">
+        <View className="mb-6 flex-row flex-wrap gap-2">
           <Pressable
             accessibilityRole="button"
             disabled={isPending || picking}

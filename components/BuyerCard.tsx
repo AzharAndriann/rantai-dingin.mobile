@@ -26,7 +26,7 @@ export function BuyerCard({ buyer, onUpdate, onDelete }: BuyerCardProps) {
   return (
     <View className="mb-3 rounded-2xl border border-slate-200 bg-white p-4">
       {/* Header */}
-      <View className="flex-row items-center justify-between gap-3">
+      <View className="flex-row flex-wrap items-center justify-between gap-3">
         <Text className="flex-1 text-lg font-semibold text-slate-900">{buyer.name}</Text>
 
         <View className="rounded-lg bg-sky-50 px-2 py-1">
@@ -37,7 +37,7 @@ export function BuyerCard({ buyer, onUpdate, onDelete }: BuyerCardProps) {
       {/* Contact */}
       <View className="mt-2 flex-row items-center gap-2">
         <Ionicons name="call-outline" size={16} color="#64748b" />
-        <Text className="text-slate-500">{buyer.contact}</Text>
+        <Text className="min-w-0 flex-1 text-slate-500">{buyer.contact}</Text>
       </View>
 
       {/* Offered Price */}
@@ -58,7 +58,10 @@ export function BuyerCard({ buyer, onUpdate, onDelete }: BuyerCardProps) {
         <View className="flex-row flex-wrap gap-2">
           {buyer.interested_species.length > 0 ? (
             buyer.interested_species.map((species, index) => (
-              <View key={`${species}-${index}`} className="rounded-lg bg-slate-100 px-3 py-1">
+              <View
+                key={`${species}-${index}`}
+                className="max-w-full shrink rounded-lg bg-slate-100 px-3 py-1"
+              >
                 <Text className="text-xs font-medium text-slate-700">{species}</Text>
               </View>
             ))
@@ -69,7 +72,7 @@ export function BuyerCard({ buyer, onUpdate, onDelete }: BuyerCardProps) {
       </View>
 
       {/* Quick Actions */}
-      <View className="mt-4 flex-row justify-end gap-2 border-t border-slate-100 pt-3">
+      <View className="mt-4 flex-row flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
         <TouchableOpacity
           onPress={() => onUpdate(buyer)}
           className="flex-row items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-2"

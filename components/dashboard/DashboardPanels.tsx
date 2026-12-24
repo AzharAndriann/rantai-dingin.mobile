@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import type { DashboardOverview, DashboardRoom } from '@/api/dashboard/types';
@@ -19,7 +19,7 @@ export function DashboardPanel({
   return (
     <View className="rounded-2xl border border-[#e1e9e5] bg-white p-5" style={{ minWidth: 0 }}>
       <View className="mb-5 flex-row flex-wrap items-center justify-between gap-3">
-        <View style={{ flex: 1, minWidth: 160 }}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0 }}>
           <Text accessibilityRole="header" className="text-lg font-bold text-[#183e32]">
             {title}
           </Text>
@@ -33,7 +33,8 @@ export function DashboardPanel({
 }
 
 export function RiskBatches({ batches }: { batches: DashboardOverview['top_risk_batches'] }) {
-  const wide = useWindowDimensions().width >= 640;
+  const [panelWidth, setPanelWidth] = useState(0);
+  const wide = panelWidth >= 480;
   return (
     <DashboardPanel
       title="Prioritas penanganan"
@@ -50,7 +51,7 @@ export function RiskBatches({ batches }: { batches: DashboardOverview['top_risk_
           belum dihitung.
         </Text>
       ) : (
-        <View>
+        <View onLayout={(event) => setPanelWidth(event.nativeEvent.layout.width)}>
           {wide && (
             <View className="mb-1 flex-row gap-3 border-b border-slate-100 pb-3">
               <Text className="flex-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
@@ -71,9 +72,12 @@ export function RiskBatches({ batches }: { batches: DashboardOverview['top_risk_
                 accessibilityRole="button"
                 accessibilityLabel={'Buka batch ' + batch.code}
                 onPress={() => router.push('/batch/detail/' + encodeURIComponent(batch.id))}
-                className="flex-row items-center gap-3 border-b border-slate-100 py-4"
+                className="flex-row flex-wrap items-center gap-3 border-b border-slate-100 py-4"
               >
-                <View className="flex-1 gap-1" style={{ minWidth: 0 }}>
+                <View
+                  className="gap-1"
+                  style={{ flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 0 }}
+                >
                   <Text numberOfLines={1} className="font-semibold text-[#183e32]">
                     {batch.code}
                   </Text>

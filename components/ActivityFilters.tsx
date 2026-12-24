@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 import {
   ACTOR_LABELS,
   EMPTY_ACTIVITY_FILTERS,
@@ -27,11 +27,12 @@ export function ActivityFilters({ onApply }: { onApply: (filters: Filters) => vo
         maxLength={maxLength}
         autoCapitalize="none"
         autoCorrect={false}
-        className="rounded-xl border border-slate-200 bg-white px-3 py-3 text-slate-900"
+        className="min-h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-3 text-base text-slate-900"
       />
     </View>
   );
   const apply = () => {
+    Keyboard.dismiss();
     const filters = Object.fromEntries(
       Object.entries(draft).map(([key, value]) => [key, value.trim()]),
     ) as unknown as Filters;
@@ -84,13 +85,13 @@ export function ActivityFilters({ onApply }: { onApply: (filters: Filters) => vo
           {error}
         </Text>
       )}
-      <View className="flex-row gap-3">
+      <View className="flex-row flex-wrap gap-3">
         <Pressable
           accessibilityRole="button"
           onPress={apply}
-          className="flex-1 items-center rounded-xl bg-sky-600 py-3"
+          className="min-h-12 flex-1 items-center justify-center rounded-xl bg-sky-600 px-3 py-3"
         >
-          <Text className="font-semibold text-white">Terapkan filter</Text>
+          <Text className="shrink text-center font-semibold text-white">Terapkan filter</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"

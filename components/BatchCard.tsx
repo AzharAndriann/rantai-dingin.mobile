@@ -17,8 +17,8 @@ export function BatchCard({ batch, onDetail }: BatchCardProps) {
   const urgent = active && batch.remaining_hours !== null && batch.remaining_hours <= 12;
   return (
     <View className="mb-3 rounded-2xl border border-slate-200 bg-white p-4">
-      <View className="flex-row items-center justify-between gap-3">
-        <Text className="flex-1 text-lg font-semibold text-slate-900">{batch.code}</Text>
+      <View className="flex-row flex-wrap items-center justify-between gap-3">
+        <Text className="min-w-0 shrink text-lg font-semibold text-slate-900">{batch.code}</Text>
         {active && batch.priority_rank !== null && (
           <Text className="rounded-lg bg-sky-50 px-2 py-1 text-xs font-semibold text-sky-700">
             Prioritas #{batch.priority_rank}
@@ -31,14 +31,14 @@ export function BatchCard({ batch, onDetail }: BatchCardProps) {
       <Text className="mt-1 text-slate-500">
         {batch.species.name} · {batch.room.name}
       </Text>
-      <View className="mt-4 flex-row gap-6">
-        <View>
+      <View className="mt-4 flex-row flex-wrap gap-4">
+        <View className="min-w-0 max-w-full shrink">
           <Text className="text-xs text-slate-500">Berat</Text>
           <Text className="mt-1 text-xl font-bold text-slate-800">
             {batch.weight_kg.toLocaleString('id-ID')} kg
           </Text>
         </View>
-        <View className="flex-1">
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0 }}>
           <Text className="text-xs text-slate-500">Estimasi sisa umur simpan</Text>
           <Text
             className={cn('mt-1 text-xl font-bold', urgent ? 'text-red-600' : 'text-slate-800')}
@@ -58,7 +58,7 @@ export function BatchCard({ batch, onDetail }: BatchCardProps) {
         Keyakinan estimasi: {confidenceLabels[batch.confidence]} · Nelayan: {batch.fisherman_name}
       </Text>
       {batch.photo_url && <BatchPhoto id={batch.id} />}
-      <View className="mt-4 flex-row justify-end gap-2 border-t border-slate-100 pt-3">
+      <View className="mt-4 flex-row flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
         <TouchableOpacity
           onPress={() => onDetail(batch)}
           className="flex-row items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-2"

@@ -23,7 +23,11 @@ export default function ApprovalDetailScreen() {
       />
     );
   return (
-    <ScrollView className="flex-1 bg-slate-50" contentContainerClassName="p-4 pb-10">
+    <ScrollView
+      className="flex-1 bg-slate-50"
+      contentContainerClassName="p-4 pb-10"
+      contentContainerStyle={{ width: '100%', maxWidth: 900, alignSelf: 'center' }}
+    >
       {detail.error && (
         <Text accessibilityRole="alert" className="mb-3 text-red-600">
           Pembaruan gagal: {detail.error.message}

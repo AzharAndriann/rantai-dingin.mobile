@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import {
   BATCH_STATUS_LABELS,
@@ -26,7 +26,10 @@ export function BatchFilters({
 }) {
   const [draft, setDraft] = useState<StockFilters>({ ...DEFAULT_STOCK_FILTERS });
   const [expanded, setExpanded] = useState(false);
-  const apply = () => onApply({ ...draft, search: draft.search.trim() });
+  const apply = () => {
+    Keyboard.dismiss();
+    onApply({ ...draft, search: draft.search.trim() });
+  };
   const choices = (field: 'roomId' | 'speciesId', label: string, options: StockOption[]) => (
     <View className="gap-1">
       <Text className="text-sm font-semibold text-slate-700">{label}</Text>
@@ -35,7 +38,7 @@ export function BatchFilters({
           accessibilityLabel={label}
           selectedValue={draft[field]}
           enabled={!loading}
-          style={{ color: '#0f172a' }}
+          style={{ color: '#0f172a', width: '100%', minWidth: 0 }}
           dropdownIconColor="#475569"
           onValueChange={(value) => setDraft((current) => ({ ...current, [field]: String(value) }))}
         >
@@ -62,7 +65,7 @@ export function BatchFilters({
         maxLength={120}
         autoCorrect={false}
         autoCapitalize="none"
-        className="rounded-xl border border-slate-200 bg-white px-3 py-3 text-slate-900"
+        className="min-h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-3 text-base text-slate-900"
       />
       <Text className="text-sm font-semibold text-slate-700">Status batch</Text>
       <View className="flex-row flex-wrap gap-2">
@@ -120,7 +123,7 @@ export function BatchFilters({
             <Picker
               accessibilityLabel="Urutan batch"
               selectedValue={draft.sort}
-              style={{ color: '#0f172a' }}
+              style={{ color: '#0f172a', width: '100%', minWidth: 0 }}
               dropdownIconColor="#475569"
               onValueChange={(value) => setDraft((current) => ({ ...current, sort: value }))}
             >
@@ -131,13 +134,13 @@ export function BatchFilters({
           </View>
         </View>
       )}
-      <View className="flex-row gap-3">
+      <View className="flex-row flex-wrap gap-3">
         <Pressable
           accessibilityRole="button"
           onPress={apply}
-          className="flex-1 items-center rounded-xl bg-sky-600 py-3"
+          className="min-h-12 flex-1 items-center justify-center rounded-xl bg-sky-600 px-3 py-3"
         >
-          <Text className="font-semibold text-white">Terapkan</Text>
+          <Text className="shrink text-center font-semibold text-white">Terapkan</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"

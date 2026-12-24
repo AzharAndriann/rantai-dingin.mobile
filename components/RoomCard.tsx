@@ -20,8 +20,10 @@ export function RoomCard({ room, canViewHistory }: { room: Room; canViewHistory:
       onPress={() => router.push({ pathname: '/room/[id]', params: { id: room.id } })}
       className={cn('mb-3 rounded-2xl border p-4', style.box)}
     >
-      <View className="flex-row items-center justify-between gap-3">
-        <Text className="flex-1 text-lg font-semibold text-slate-800">{room.name}</Text>
+      <View className="flex-row flex-wrap items-center justify-between gap-3">
+        <Text className="min-w-0 max-w-full shrink text-lg font-semibold text-slate-800">
+          {room.name}
+        </Text>
         <View className="flex-row items-center gap-2">
           <View className={cn('h-2.5 w-2.5 rounded-full', style.dot)} />
           <Text className="text-slate-700">{style.label}</Text>
