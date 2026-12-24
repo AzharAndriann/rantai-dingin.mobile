@@ -19,7 +19,17 @@ export function checkedListPage<T>(response: ApiListResponse<T>, requestedPage: 
     meta.total_page < 0 ||
     !Number.isSafeInteger(meta.page_size) ||
     meta.page_size < 1 ||
-    response.data.length > meta.page_size ||
+    response.data.length !==
+      Math.max(0, Math.min(meta.page_size, meta.total - (requestedPage - 1) * meta.page_size)) ||
+    response.data.some(
+      (item) =>
+        !item ||
+        typeof item !== 'object' ||
+        typeof (item as { id?: unknown }).id !== 'string' ||
+        !(item as { id?: unknown }).id,
+    ) ||
+    new Set(response.data.map((item) => (item as { id?: unknown }).id)).size !==
+      response.data.length ||
     meta.total_page !== Math.ceil(meta.total / meta.page_size)
   )
     throw new ApiRequestError('Respons daftar tidak sesuai kontrak backend.', 502);

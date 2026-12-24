@@ -116,3 +116,15 @@ describe('Axios error and session handling', () => {
     });
   });
 });
+
+test('authenticated Axios endpoints cannot issue requests without a session', async () => {
+  const client = createAxiosTransport({
+    baseURL: 'https://backend.example',
+    getToken: () => null,
+    onUnauthorized: () => {},
+  });
+  client.defaults.adapter = async () => {
+    throw new Error('must not reach network');
+  };
+  await expect(client.get('/api/batches')).rejects.toMatchObject({ status: 401, uncertain: false });
+});

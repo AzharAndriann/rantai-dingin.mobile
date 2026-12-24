@@ -21,6 +21,8 @@ export function createAxiosTransport({
         'configuration',
       );
     const token = getToken();
+    if (!token && !config.headers.has('Authorization'))
+      throw new ApiRequestError('Sesi telah berakhir. Silakan masuk kembali.', 401);
     if (token && !config.headers.has('Authorization'))
       config.headers.set('Authorization', 'Bearer ' + token);
     return config;

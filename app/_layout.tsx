@@ -8,17 +8,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAuth } from '@/lib/auth';
 import { BackButton } from '@/components/BackButton';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
-import { retryRead } from '@/lib/request-error';
+import { applicationQueryOptions } from '@/lib/query-options';
 
 function SessionNavigator() {
   const session = useAuth((state) => state.session);
   const [queryClient] = useState(
     () =>
       new QueryClient({
-        defaultOptions: {
-          queries: { staleTime: 10_000, retry: retryRead, networkMode: 'always' },
-          mutations: { retry: false, networkMode: 'always' },
-        },
+        defaultOptions: applicationQueryOptions,
       }),
   );
 
