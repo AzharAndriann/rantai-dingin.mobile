@@ -370,7 +370,6 @@ Untuk Metro/development lokal, isi konfigurasi sendiri tanpa menyimpan rahasia b
 ```dotenv
 EXPO_PUBLIC_API_URL=https://alamat-backend-anda
 EXPO_PUBLIC_PUSH_ENABLED=true
-EXPO_PUBLIC_EAS_PROJECT_ID=uuid-proyek-eas
 ```
 
 Semua variabel `EXPO_PUBLIC_*` masuk ke aplikasi dan hanya boleh berisi nilai publik. Restart Metro
@@ -383,14 +382,18 @@ Profil `development` dan `preview` tersedia di `eas.json`; keduanya menghasilkan
 
 ```sh
 bunx eas-cli login
-bunx eas-cli init
+bunx eas-cli project:info
 ```
 
-Isi `EXPO_PUBLIC_EAS_PROJECT_ID` dengan UUID proyek Expo/EAS Anda. Jika konfigurasi dinamis tidak
-bisa diubah otomatis, variabel tersebut digunakan pada `extra.eas.projectId` di `app.config.ts`.
+Proyek ini sudah terhubung melalui `extra.eas.projectId` di `app.config.ts` dengan UUID
+`285db37d-08a0-40ef-930a-7e7bc07ca2e9`. `project:info` memeriksa proyek yang terhubung; tidak perlu
+menjalankan `init` lagi. Untuk memakai proyek EAS lain, isi `EXPO_PUBLIC_EAS_PROJECT_ID` sebagai
+override dengan UUID proyek tersebut. ID ini bersifat publik dan berbeda dari ID project Firebase.
 
-Pada environment EAS **development** dan **preview**, sediakan
-`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_PUSH_ENABLED=true`, serta `EXPO_PUBLIC_EAS_PROJECT_ID`.
+Di dashboard Expo, buka proyek → **Project settings → Environment variables → Add Variables**.
+Pada environment EAS **development** dan **preview**, sediakan `EXPO_PUBLIC_API_URL` dan
+`EXPO_PUBLIC_PUSH_ENABLED=true` sebagai string dengan visibility **Plain text**.
+`EXPO_PUBLIC_EAS_PROJECT_ID` hanya diperlukan jika ingin mengganti proyek EAS bawaan.
 Untuk file Firebase, buat variable **bertipe file** bernama `GOOGLE_SERVICES_JSON` dengan mengunggah
 file Android `google-services.json`. EAS menyediakan path file tersebut saat build, dan konfigurasi
 aplikasi membacanya. File lokal yang diabaikan Git tidak otomatis tersedia di server build.

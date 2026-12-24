@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import type { ExpoConfig } from 'expo/config';
 
-const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
+const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID || '285db37d-08a0-40ef-930a-7e7bc07ca2e9';
 const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
 const development = !['preview', 'production'].includes(process.env.EAS_BUILD_PROFILE ?? '');
 
@@ -36,7 +36,7 @@ const config: ExpoConfig = {
     ...(existsSync(googleServicesFile) ? { googleServicesFile } : {}),
   },
   ios: { bundleIdentifier: 'id.segarlaut.app' },
-  extra: projectId ? { eas: { projectId } } : {},
+  extra: { eas: { projectId } },
 };
 
 export default config;
