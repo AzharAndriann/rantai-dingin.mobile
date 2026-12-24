@@ -10,6 +10,7 @@ import type {
   Species,
 } from '@/lib/types';
 import { uploadBatchPhoto, type PhotoAsset } from '@/lib/photo-upload';
+import type { ApiListResponse } from '@/api/base';
 
 const PAGE_SIZE = 50;
 
@@ -127,11 +128,22 @@ export const useRooms = () =>
     refetchInterval: 30_000,
   });
 
+type RoomReadingPage = ApiListResponse<RoomReadings['readings'][number]> & { room: Room };
 export const useRoomReadings = (id: string, enabled: boolean) =>
   useQuery({
     queryKey: ['room-readings', id],
-    queryFn: ({ signal }) =>
-      api<RoomReadings>(`/api/rooms/${encodeURIComponent(id)}/readings?take=2000`, { signal }),
+    queryFn: async ({ signal }): Promise<RoomReadings> => {
+      const result = await api<RoomReadingPage>(
+        `/api/rooms/${encodeURIComponent(id)}/readings?page=1&page_size=2000`,
+        { signal },
+      );
+      return {
+        room: result.room,
+        readings: result.data,
+        total: result.meta.total,
+        has_more: result.meta.page < result.meta.total_page,
+      };
+    },
     enabled: !!id && enabled,
     refetchInterval: 30_000,
   });

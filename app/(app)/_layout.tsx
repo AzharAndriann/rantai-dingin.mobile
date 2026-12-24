@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import type { ColorValue } from 'react-native';
+import { Platform, useWindowDimensions, type ColorValue } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useLiveEvents } from '@/hooks/useLiveEvents';
@@ -11,7 +11,7 @@ const tab = (title: string, icon: ComponentProps<typeof Ionicons>['name']) => ({
   tabBarIcon: ({ color, size }: { color: ColorValue; size: number }) => (
     <Ionicons
       name={icon}
-      color={typeof color === 'number' ? '#0284c7' : (color ?? '#0284c7')}
+      color={typeof color === 'number' ? '#19624c' : (color ?? '#19624c')}
       size={size}
     />
   ),
@@ -19,36 +19,57 @@ const tab = (title: string, icon: ComponentProps<typeof Ionicons>['name']) => ({
 
 export default function AppLayout() {
   const manager = useAuth((state) => state.session?.user.role === 'MANAGER');
+  const { width } = useWindowDimensions();
+  const desktop = Platform.OS === 'web' && width >= 1024;
   useLiveEvents();
   usePushSetup();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#0284c7',
-        tabBarLabelStyle: { fontSize: 10 },
+        tabBarPosition: desktop ? 'left' : 'bottom',
+        tabBarVariant: desktop ? 'material' : 'uikit',
+        tabBarLabelPosition: desktop ? 'beside-icon' : 'below-icon',
+        tabBarActiveTintColor: '#19624c',
+        tabBarInactiveTintColor: '#738276',
+        tabBarActiveBackgroundColor: '#e9f4ee',
+        tabBarLabelStyle: { fontSize: desktop ? 14 : 10, fontWeight: '600' },
+        tabBarStyle: desktop
+          ? {
+              width: 216,
+              paddingTop: 28,
+              backgroundColor: '#ffffff',
+              borderRightWidth: 1,
+              borderRightColor: '#e1e9e5',
+            }
+          : { backgroundColor: '#ffffff' },
+        tabBarItemStyle: desktop
+          ? { borderRadius: 12, marginHorizontal: 12, marginVertical: 4 }
+          : undefined,
       }}
     >
       <Tabs.Screen
         name="index"
-        options={tab(`${manager ? 'Manager' : 'User'}`, 'thermometer-outline')}
+        options={{ ...tab('Suhu', 'thermometer-outline'), href: manager ? null : undefined }}
       />
+      <Tabs.Protected guard={manager}>
+        <Tabs.Screen name="dashboard" options={tab('Dashboard', 'grid-outline')} />
+      </Tabs.Protected>
       <Tabs.Screen name="batch" options={tab('Batch', 'fish-outline')} />
-      {/* {manager && (
-        <Tabs.Screen name="(manager)/buyer" options={tab('Buyers', 'person-outline')} />
-      )} */}
-      <Tabs.Screen
-        name="(manager)/buyer"
-        options={{
-          href: null,
-        }}
-      />
+      <Tabs.Protected guard={manager}>
+        <Tabs.Screen
+          name="(manager)/buyer"
+          options={{ ...tab('Pembeli', 'people-outline'), href: desktop ? undefined : null }}
+        />
+      </Tabs.Protected>
       <Tabs.Screen name="persetujuan" options={tab('Persetujuan', 'checkmark-done-outline')} />
       <Tabs.Protected guard={manager}>
         <Tabs.Screen name="aktivitas" options={tab('Aktivitas', 'list-outline')} />
         <Tabs.Screen name="(manager)/chat" options={tab('Chat', 'chatbubbles-outline')} />
       </Tabs.Protected>
       <Tabs.Screen name="profil" options={tab('Profil', 'person-outline')} />
+      <Tabs.Screen name="beranda" options={{ href: null }} />
+      <Tabs.Screen name="suhu" options={{ href: null }} />
     </Tabs>
   );
 }

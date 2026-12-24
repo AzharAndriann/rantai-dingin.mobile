@@ -55,6 +55,7 @@ export function usePushSetup() {
         if (!isCurrentSession()) return;
         for (const key of [
           'rooms',
+          'dashboard/overview',
           'room-readings',
           'batches',
           'approvals',

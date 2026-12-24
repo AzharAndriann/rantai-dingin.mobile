@@ -38,6 +38,7 @@ export const useApprovalModule = () => {
     Promise.all(
       [
         'approval/list',
+        'dashboard/overview',
         'approval/detail',
         'approvals',
         'batch/list',

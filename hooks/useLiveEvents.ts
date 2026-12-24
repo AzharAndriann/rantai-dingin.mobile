@@ -77,6 +77,8 @@ export function useLiveEvents() {
       });
       for (const event of Object.keys(eventKeys) as LiveEvent[]) {
         connection.addEventListener(event, () => {
+          if (event !== 'agent.job_updated' && event !== 'chat.cleared')
+            void client.invalidateQueries({ queryKey: ['dashboard/overview'] });
           for (const key of eventKeys[event]) {
             void client.invalidateQueries({ queryKey: [key] });
             if (key === 'activity') {

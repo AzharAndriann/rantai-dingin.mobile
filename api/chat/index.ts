@@ -84,6 +84,7 @@ export async function refreshChatEffects(client: QueryClient) {
   await Promise.all(
     [
       'chat/list',
+      'dashboard/overview',
       'chat/jobs',
       'batch/list',
       'batch/detail',

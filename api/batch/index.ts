@@ -134,6 +134,7 @@ export const useBatchModule = () => {
         return response.data;
       },
       onSuccess: () => {
+        void queryClient.invalidateQueries({ queryKey: ['dashboard/overview'] });
         queryClient.invalidateQueries({ queryKey: ['batch/list'] });
       },
       onError(error: AxiosError<{ message: string }>) {
@@ -184,6 +185,7 @@ export const useBatchModule = () => {
       },
 
       onSuccess: (_, variables) => {
+        void queryClient.invalidateQueries({ queryKey: ['dashboard/overview'] });
         queryClient.invalidateQueries({
           queryKey: ['batch/list'],
         });

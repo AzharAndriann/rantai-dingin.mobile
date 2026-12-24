@@ -155,6 +155,38 @@ Daftar bertahap menyediakan tombol **Muat lebih banyak**. Grafik dibatasi 2.000 
 menampilkan informasi bila masih ada data lain. SSE mengikuti event `temperature`, `notification`,
 `batch.created`, `approval.*`, dan `agent.*`; polling 30 detik menjadi cadangan.
 
+## Dashboard MANAGER
+
+Setelah login MANAGER, halaman awal mengarah ke `/dashboard`; STAFF tidak
+mendapat akses route maupun request dashboard. Modul `api/dashboard/index.ts`
+dan `types.ts` menyediakan `useDashboardModule()` dengan data dari
+`GET /api/dashboard`, Bearer token, dan cache per pengguna.
+
+Dashboard menampilkan total stok, batch aktif, usulan PENDING, batch tanpa
+estimasi, lima prioritas risiko, komposisi stok per ikan, serta kondisi ruang.
+Angka berasal dari backend; kondisi kosong dan kegagalan awal ditampilkan
+tersendiri. Refresh gagal tetap menampilkan hasil terakhir dengan pemberitahuan.
+Waktu pembaruan dan catatan estimasi backend tetap terlihat. Bacaan sensor yang
+lebih dari 15 menit atau belum ada diberi penanda.
+
+Layout responsif memakai sidebar di browser mulai lebar 1024 px; layar lebih
+kecil memakai navigasi bawah. Kartu ringkasan menjadi empat kolom mulai 1280 px,
+dua kolom mulai 600 px, dan satu kolom di bawahnya. Panel utama berdampingan
+mulai 1180 px dan bertumpuk di bawahnya. Lebar konten dibatasi 1440 px agar
+tetap nyaman di monitor besar. Baris batch berubah lebih ringkas pada HP dan
+teks panjang dibatasi atau dibungkus agar tidak mendorong halaman melebar.
+
+Pembaruan memakai polling 30 detik saat layar aktif, SSE, dan invalidasi
+sesudah perubahan batch/persetujuan/hasil agen. Tombol Perbarui dan tarik untuk
+refresh tersedia. Akses cepat mengarah ke batch, pembeli, persetujuan, chat,
+dan aktivitas. Kartu ruang membuka riwayat suhu; pembacaan riwayat sudah
+menggunakan page/page_size serta respons data/meta terbaru dari backend.
+
+Jalankan `bun run web`, buka `http://localhost:3001/dashboard`, lalu login
+MANAGER. Panduan konfigurasi API/CORS dan build ada di bagian browser di atas.
+Typecheck dan lint file perubahan diperiksa; pengujian visual browser,
+perangkat, integrasi API nyata, dan build web belum dijalankan.
+
 ## Pencarian dan filter stok
 
 Issue #10 melengkapi tab Batch dengan pencarian kode/nelayan/jenis ikan/ruang,
