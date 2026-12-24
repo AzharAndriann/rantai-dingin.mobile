@@ -398,6 +398,23 @@ Untuk file Firebase, buat variable **bertipe file** bernama `GOOGLE_SERVICES_JSO
 file Android `google-services.json`. EAS menyediakan path file tersebut saat build, dan konfigurasi
 aplikasi membacanya. File lokal yang diabaikan Git tidak otomatis tersedia di server build.
 
+Jika APK menampilkan `Default FirebaseApp is not initialized`, Firebase Android belum terpasang
+pada APK tersebut. Di Firebase Console → Project settings → Your apps, pilih aplikasi Android
+berpackage `id.segarlaut.app` lalu unduh `google-services.json`. Di dashboard Expo, unggah file
+tersebut sebagai variable **File** `GOOGLE_SERVICES_JSON` dengan visibility **Secret** dan pilih
+environment **preview** untuk APK standalone, atau **development** untuk development build.
+File service account admin backend tidak dapat menggantikan file Android ini.
+
+Build EAS Android akan berhenti jika file konfigurasi Firebase tidak tersedia, agar APK tidak
+berhasil dibuat dengan konfigurasi push yang terlewat. Menambahkan variable setelah APK dibuat
+tidak memperbaiki APK lama; buat dan pasang APK baru:
+
+```sh
+bunx eas-cli build --platform android --profile preview --clear-cache
+```
+
+APK preview dapat dibuka tanpa Metro. Login, izinkan notifikasi Android, lalu coba tombol tes push.
+
 Pengiriman saat ini dilakukan langsung oleh backend. Langkah upload service account FCM ke Expo
 Push Service tidak diperlukan untuk jalur pengiriman ini; kredensial pengirim sudah berada pada
 backend. EAS tetap dipakai untuk build/signing APK.

@@ -2,7 +2,19 @@ import { existsSync } from 'node:fs';
 import type { ExpoConfig } from 'expo/config';
 
 const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID || '285db37d-08a0-40ef-930a-7e7bc07ca2e9';
-const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
+const googleServicesFile =
+  process.env.GOOGLE_SERVICES_JSON?.trim() ||
+  (existsSync('./google-services.json') ? './google-services.json' : undefined);
+const androidEasBuild =
+  process.env.EAS_BUILD === 'true' && process.env.EAS_BUILD_PLATFORM === 'android';
+
+if (androidEasBuild && (!googleServicesFile || !existsSync(googleServicesFile))) {
+  throw new Error(
+    'Firebase Android belum dikonfigurasi. Upload google-services.json sebagai variable FILE ' +
+      'GOOGLE_SERVICES_JSON di environment EAS yang sesuai profil build (development atau preview). ' +
+      'File harus berasal dari aplikasi Firebase Android dengan package id.segarlaut.app.',
+  );
+}
 const development = !['preview', 'production'].includes(process.env.EAS_BUILD_PROFILE ?? '');
 
 const config: ExpoConfig = {
@@ -33,7 +45,7 @@ const config: ExpoConfig = {
   ],
   android: {
     package: 'id.segarlaut.app',
-    ...(existsSync(googleServicesFile) ? { googleServicesFile } : {}),
+    ...(googleServicesFile ? { googleServicesFile } : {}),
   },
   ios: { bundleIdentifier: 'id.segarlaut.app' },
   extra: { eas: { projectId } },
