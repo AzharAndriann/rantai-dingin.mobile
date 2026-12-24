@@ -12,7 +12,7 @@ export default function EditBuyer() {
   const detail = useDetailBuyer(id);
   if (!manager) return <Redirect href="/" />;
   return (
-    <FeaturePage title="Ubah pembeli">
+    <FeaturePage title="Ubah pembeli" backTo="/buyer">
       {detail.data ? (
         <BuyerEditor item={detail.data} />
       ) : (

@@ -50,6 +50,7 @@ export default function NewOffer() {
   if (!manager) return <Redirect href="/" />;
   return (
     <FeaturePage
+      backTo="/offers"
       title="Buat draf penawaran"
       subtitle="Draf tidak langsung mengirim email. Pengiriman tetap memerlukan persetujuan."
     >

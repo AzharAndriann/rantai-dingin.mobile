@@ -8,6 +8,7 @@ export default function CreateBuyer() {
   return (
     <FeaturePage
       title="Tambah pembeli"
+      backTo="/buyer"
       subtitle="Simpan kontak serta minat jenis ikan untuk penawaran."
     >
       <BuyerEditor item={null} />

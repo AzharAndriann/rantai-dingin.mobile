@@ -6,7 +6,11 @@ export default function Manage() {
   const manager = useAuth((state) => state.session?.user.role === 'MANAGER');
   if (!manager) return <Redirect href="/" />;
   return (
-    <FeaturePage title="Kelola data" subtitle="Pengaturan data koperasi untuk pengelola.">
+    <FeaturePage
+      backTo="/profil"
+      title="Kelola data"
+      subtitle="Pengaturan data koperasi untuk pengelola."
+    >
       <FeatureButton label="Pengguna dan peran" onPress={() => router.push('/manage/users')} />
       <FeatureButton label="Ruang pendingin" onPress={() => router.push('/manage/rooms')} />
       <FeatureButton

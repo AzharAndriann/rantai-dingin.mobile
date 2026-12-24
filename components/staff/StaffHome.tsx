@@ -2,6 +2,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NotificationBell } from '@/components/NotificationBell';
+import { router } from 'expo-router';
 
 type Props = {
   nama?: string;
@@ -49,20 +50,21 @@ export default function StaffHome({
   const suhuTeks = suhu.toLocaleString('id-ID', { minimumFractionDigits: 1 });
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: '#F0F4F3' }}>
-      <ScrollView contentContainerClassName="p-4 pb-8">
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: '#F0F4F3' }}>
+      <ScrollView
+        contentContainerClassName="p-4 pb-8"
+        contentContainerStyle={{ width: '100%', maxWidth: 1100, alignSelf: 'center' }}
+      >
         {/* Header */}
-        <View className="mb-4 flex-row items-start justify-between">
-          <View className="flex-1 pr-3">
+        <View className="mb-4 flex-row flex-wrap items-start justify-between gap-3">
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0 }}>
             <Text className="text-xs text-gray-500">{tanggal}</Text>
             <Text className="text-2xl font-bold text-[#123232]">Halo, {nama}</Text>
           </View>
           <View className="flex-row items-center gap-2">
             <NotificationBell />
             <Pressable
-              onPress={() => {
-                // TODO: arahkan ke layar buat batch, mis. router.push('/batches/new')
-              }}
+              onPress={() => router.push('/batch/new')}
               android_ripple={{ color: '#ffffff33' }}
               className="rounded-xl bg-[#1F5C4A] px-4 py-3"
             >
@@ -96,7 +98,7 @@ export default function StaffHome({
         </View>
 
         {/* Stok dan batch */}
-        <View className="flex-row gap-3">
+        <View className="flex-row flex-wrap gap-3">
           <View className="flex-1 rounded-2xl border border-emerald-200 bg-[#DDF5EA] p-4">
             <View className="flex-row items-center justify-between">
               <Text className="text-xs text-[#123232]">Total stok</Text>

@@ -13,7 +13,7 @@ export default function Profile() {
   const profile = query.data;
   const logout = useAuth((state) => state.logout);
   return (
-    <FeaturePage title="Profil" subtitle="Informasi akun dan akses koperasi">
+    <FeaturePage title="Profil" subtitle="Informasi akun dan akses koperasi" showBack={false}>
       {profile ? (
         <>
           <View className="gap-3 rounded-2xl bg-white p-5">

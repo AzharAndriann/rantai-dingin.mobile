@@ -122,7 +122,7 @@ function KartuRuang({ ruang }: { ruang: Ruang }) {
   const g = ruang.suhu > BATAS ? GAYA_RUANG.tinggi : GAYA_RUANG.aman;
   return (
     <View className={g.kartu}>
-      <View className="flex-row items-center justify-between">
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
         <View className="flex-row items-center gap-2">
           <MaterialCommunityIcons name={g.ikon} size={16} color={g.warnaIkon} />
           <Text className="text-sm font-semibold text-[#123232]">{ruang.nama}</Text>
@@ -254,11 +254,14 @@ export default function SuhuStaff() {
   });
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: '#F0F4F3' }}>
-      <ScrollView contentContainerClassName="p-4 pb-8">
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: '#F0F4F3' }}>
+      <ScrollView
+        contentContainerClassName="p-4 pb-8"
+        contentContainerStyle={{ width: '100%', maxWidth: 1100, alignSelf: 'center' }}
+      >
         {/* Header */}
-        <View className="mb-4 flex-row items-start justify-between">
-          <View className="flex-1 pr-3">
+        <View className="mb-4 flex-row flex-wrap items-start justify-between gap-3">
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0 }}>
             <Text className="text-xs text-gray-500">{tanggal}</Text>
             <Text className="text-2xl font-bold text-[#123232]">Monitoring Suhu</Text>
           </View>
@@ -288,7 +291,7 @@ export default function SuhuStaff() {
             Perbandingan suhu per ruang terhadap ambang aman {fmt(BATAS)} °C
           </Text>
 
-          <View className="mb-3 flex-row gap-2">
+          <View className="mb-3 flex-row flex-wrap gap-2">
             {RENTANG.map((r) => (
               <Pressable
                 key={r}
@@ -333,7 +336,7 @@ export default function SuhuStaff() {
                 : 'text-sm font-bold text-[#123232]';
             return (
               <View key={i} className="border-t border-gray-100 py-3">
-                <View className="flex-row items-center justify-between">
+                <View className="flex-row flex-wrap items-center justify-between gap-2">
                   <Text className="text-sm font-semibold text-[#123232]">
                     {l.ruang} · {l.waktu}
                   </Text>

@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   Text,
@@ -16,6 +14,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ChatApiError, isChatJobActive, refreshChatEffects, useChatModule } from '@/api/chat';
 import type { ChatMessage, SendChatPayload } from '@/api/chat/types';
 import { Screen } from '@/components/Screen';
+import { ModalSheet } from '@/components/ModalSheet';
 import { QueryFeedback } from '@/components/QueryFeedback';
 import { ListFooter } from '@/components/ListFooter';
 import { useAuth } from '@/lib/auth';
@@ -131,7 +130,7 @@ export default function Chat() {
   const renderMessage = ({ item }: { item: ChatMessage }) => (
     <View
       className={cn(
-        'mb-3 max-w-[90%] rounded-2xl p-4',
+        'mb-3 min-w-0 max-w-[90%] rounded-2xl p-4',
         item.role === 'user'
           ? 'self-end bg-sky-600'
           : 'self-start border border-slate-200 bg-white',
@@ -163,6 +162,7 @@ export default function Chat() {
 
   return (
     <Screen
+      avoidKeyboard
       title="Chat"
       subtitle="Diskusikan kondisi stok dengan agen SegarLaut"
       action={
@@ -180,65 +180,56 @@ export default function Chat() {
         </Pressable>
       }
     >
-      <Modal
+      <ModalSheet
         visible={confirmClear}
-        transparent
-        animationType="fade"
-        onRequestClose={() => {
+        onClose={() => {
           if (!clear.isPending) setConfirmClear(false);
         }}
       >
-        <View className="flex-1 items-center justify-center bg-black/40 px-6">
-          <View accessibilityViewIsModal className="w-full max-w-md rounded-2xl bg-white p-6">
-            <Text className="mb-3 text-xl font-bold text-slate-900">Hapus riwayat chat?</Text>
-            <Text className="leading-6 text-slate-600">
-              Semua pesan percakapan akun Anda akan dihapus dan tidak dapat dikembalikan. Data
-              batch, persetujuan, dan log aktivitas tetap tersimpan.
-            </Text>
-            {clear.error && (
-              <Text accessibilityRole="alert" className="mt-3 text-red-600">
-                {clear.error.message}
-              </Text>
+        <Text className="mb-3 text-xl font-bold text-slate-900">Hapus riwayat chat?</Text>
+        <Text className="leading-6 text-slate-600">
+          Semua pesan percakapan akun Anda akan dihapus dan tidak dapat dikembalikan. Data batch,
+          persetujuan, dan log aktivitas tetap tersimpan.
+        </Text>
+        {clear.error && (
+          <Text accessibilityRole="alert" className="mt-3 text-red-600">
+            {clear.error.message}
+          </Text>
+        )}
+        <View className="mt-6 flex-row flex-wrap justify-end gap-3">
+          <Pressable
+            accessibilityRole="button"
+            disabled={clear.isPending}
+            className="rounded-xl bg-slate-100 px-4 py-3"
+            onPress={() => setConfirmClear(false)}
+          >
+            <Text className="font-semibold text-slate-700">Batal</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={!canClear}
+            className="rounded-xl bg-red-600 px-4 py-3 disabled:opacity-50"
+            onPress={() =>
+              clear.mutate(undefined, {
+                onSuccess: () => {
+                  send.reset();
+                  cancel.reset();
+                  setMessage('');
+                  setRetryPayload(null);
+                  setConfirmClear(false);
+                },
+              })
+            }
+          >
+            {clear.isPending ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <Text className="font-semibold text-white">Hapus riwayat</Text>
             )}
-            <View className="mt-6 flex-row justify-end gap-3">
-              <Pressable
-                accessibilityRole="button"
-                disabled={clear.isPending}
-                className="rounded-xl bg-slate-100 px-4 py-3"
-                onPress={() => setConfirmClear(false)}
-              >
-                <Text className="font-semibold text-slate-700">Batal</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                disabled={!canClear}
-                className="rounded-xl bg-red-600 px-4 py-3 disabled:opacity-50"
-                onPress={() =>
-                  clear.mutate(undefined, {
-                    onSuccess: () => {
-                      send.reset();
-                      cancel.reset();
-                      setMessage('');
-                      setRetryPayload(null);
-                      setConfirmClear(false);
-                    },
-                  })
-                }
-              >
-                {clear.isPending ? (
-                  <ActivityIndicator color="white" />
-                ) : (
-                  <Text className="font-semibold text-white">Hapus riwayat</Text>
-                )}
-              </Pressable>
-            </View>
-          </View>
+          </Pressable>
         </View>
-      </Modal>
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
+      </ModalSheet>
+      <View className="min-h-0 flex-1">
         {history.error && messages.length > 0 && (
           <Text accessibilityRole="alert" className="px-4 text-red-600">
             Pembaruan riwayat gagal: {history.error.message}
@@ -246,11 +237,15 @@ export default function Chat() {
         )}
         <FlatList
           className="flex-1"
-          inverted
+          inverted={messages.length > 0}
           data={messages}
           keyExtractor={(item) => item.id}
           contentContainerClassName="px-4 py-3"
+          contentContainerStyle={
+            messages.length ? undefined : { flexGrow: 1, justifyContent: 'center' }
+          }
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
           renderItem={renderMessage}
           ListEmptyComponent={
             <View>
@@ -334,7 +329,8 @@ export default function Chat() {
         <View className="flex-row items-end gap-3 border-t border-slate-200 bg-white p-4">
           <TextInput
             accessibilityLabel="Pesan untuk agen"
-            className="max-h-32 min-h-12 flex-1 rounded-xl bg-slate-100 px-4 py-3 text-slate-900"
+            className="max-h-32 min-h-12 min-w-0 flex-1 rounded-xl bg-slate-100 px-4 py-3 text-base text-slate-900"
+            textAlignVertical="top"
             placeholder="Tulis pesan…"
             multiline
             maxLength={4000}
@@ -347,12 +343,12 @@ export default function Chat() {
             accessibilityLabel={uncertain ? 'Coba kirim pesan yang sama' : 'Kirim pesan'}
             disabled={!canSend || (!message.trim() && !retryPayload)}
             onPress={submit}
-            className="rounded-xl bg-sky-600 p-3 disabled:opacity-50"
+            className="min-h-12 min-w-12 items-center justify-center rounded-xl bg-sky-600 p-3 disabled:opacity-50"
           >
             <Ionicons name={uncertain ? 'refresh' : 'send'} color="white" size={24} />
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Screen>
   );
 }

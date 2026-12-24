@@ -20,7 +20,7 @@ export default function OfferDetail() {
   if (!manager) return <Redirect href="/" />;
   const item = detail.data;
   return (
-    <FeaturePage title="Detail penawaran">
+    <FeaturePage backTo="/offers" title="Detail penawaran">
       {!item ? (
         <QueryFeedback
           loading={!!id && detail.isPending}

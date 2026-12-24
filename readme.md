@@ -721,3 +721,23 @@ iOS; ini belum menggantikan pengujian aplikasi pada perangkat atau build APK nat
 
 Setiap fitur dan perbaikan dibuatkan commit terpisah. `.env`, kredensial Firebase, dependensi, folder
 native hasil generate, dan output build tidak dimasukkan ke Git.
+
+## Responsivitas dan navigasi
+
+Halaman daftar dan detail memiliki batas lebar konten pada desktop; formulir batch dibatasi
+760 px agar kolom mudah dibaca. Kartu, filter, tombol dan pagination dapat turun baris pada
+layar sempit. Teks email, URL dan ID panjang dapat membungkus pada browser.
+
+Modal konfirmasi/editor memakai `ModalSheet`: lebar terbatas, safe area, isi dapat digulir,
+dan penghindaran keyboard iOS. Android memakai resize bawaan jendela. Formulir memiliki
+ukuran teks input 16 px, tombol sentuh minimal 44–48 px, dan pencarian dapat menutup keyboard.
+Grafik suhu mengikuti lebar panel yang diukur, termasuk ketika sidebar desktop terlihat.
+
+Navigasi bawah menyembunyikan tab saat keyboard aktif dan memakai label ringkas di HP.
+Halaman terpisah menyediakan tombol kembali beserta tujuan cadangan saat dibuka langsung.
+Konfirmasi bantuan login tersedia di browser dan perangkat. Chat kosong tidak dibalik,
+dan kolom pesan multiline tetap dibatasi tingginya.
+
+Pemeriksaan visual saat perangkat/browser tersedia: lebar 320/375/768/1440 px, landscape,
+keyboard di isian terakhir dan modal penolakan, email/kode batch panjang, ukuran font besar,
+serta buka detail langsung lalu kembali. Typecheck/lint tidak menggantikan pemeriksaan ini.

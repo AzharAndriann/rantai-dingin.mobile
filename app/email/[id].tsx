@@ -20,7 +20,7 @@ export default function DeliveryDetail() {
     !item?.first_attempt_at ||
     detail.dataUpdatedAt - Date.parse(item.first_attempt_at) < 23 * 60 * 60 * 1000;
   return (
-    <FeaturePage title="Detail pengiriman email">
+    <FeaturePage backTo="/email" title="Detail pengiriman email">
       {!item ? (
         <QueryFeedback
           loading={!!id && detail.isPending}

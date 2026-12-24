@@ -23,6 +23,7 @@ export default function RecordTemperature() {
   const busy = record.isPending;
   return (
     <FeaturePage
+      backTo="/profil"
       title="Catat suhu manual"
       subtitle="Masukkan hasil pengecekan langsung. Waktu pencatatan mengikuti waktu server."
     >

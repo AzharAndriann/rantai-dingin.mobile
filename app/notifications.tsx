@@ -1,5 +1,5 @@
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Screen } from '@/components/Screen';
 import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
@@ -16,29 +16,39 @@ export default function NotificationsScreen() {
   const items = list.data?.pages.flat() ?? [];
   const actionError = markOne.error ?? markAll.error;
 
-  if (list.isPending) return <ActivityIndicator style={styles.center} />;
+  if (list.isPending)
+    return (
+      <Screen title="Notifikasi" backTo="/profil">
+        <ActivityIndicator style={styles.center} />
+      </Screen>
+    );
 
   if (list.isError && !list.data) {
     return (
-      <Pressable style={styles.center} onPress={() => list.refetch()}>
-        <Text>Gagal memuat notifikasi. Ketuk untuk coba lagi.</Text>
-        <Text style={styles.error}>{list.error.message}</Text>
-      </Pressable>
+      <Screen title="Notifikasi" backTo="/profil">
+        <Pressable style={styles.center} onPress={() => list.refetch()}>
+          <Text>Gagal memuat notifikasi. Ketuk untuk coba lagi.</Text>
+          <Text style={styles.error}>{list.error.message}</Text>
+        </Pressable>
+      </Screen>
     );
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <Screen title="Notifikasi" subtitle="Pemberitahuan koperasi Anda" backTo="/profil">
       <View style={styles.header}>
         <Text style={styles.bold}>{unread} belum dibaca</Text>
-        <Pressable disabled={unread === 0 || markAll.isPending} onPress={() => markAll.mutate()}>
+        <Pressable
+          accessibilityRole="button"
+          style={{ minHeight: 44, justifyContent: 'center', flexShrink: 1 }}
+          disabled={unread === 0 || markAll.isPending}
+          onPress={() => markAll.mutate()}
+        >
           <Text style={[styles.link, unread === 0 && styles.disabled]}>Tandai semua dibaca</Text>
         </Pressable>
       </View>
 
-      {actionError ? (
-        <Text style={styles.error}>Gagal menandai: {actionError.message}</Text>
-      ) : null}
+      {actionError ? <Text style={styles.error}>Gagal menandai: {actionError.message}</Text> : null}
 
       <FlatList
         data={items}
@@ -46,7 +56,7 @@ export default function NotificationsScreen() {
         refreshing={list.isRefetching}
         onRefresh={() => list.refetch()}
         onEndReached={() => {
-        if (list.hasNextPage && !list.isFetching) list.fetchNextPage();
+          if (list.hasNextPage && !list.isFetching) list.fetchNextPage();
         }}
         onEndReachedThreshold={0.3}
         ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator /> : undefined}
@@ -63,14 +73,20 @@ export default function NotificationsScreen() {
           </Pressable>
         )}
       />
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#fff' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', padding: 16 },
+  header: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+  },
   item: { padding: 16, gap: 4, borderBottomWidth: 1, borderColor: '#eee' },
   unread: { backgroundColor: '#eaf4ff' },
   bold: { fontWeight: '600' },

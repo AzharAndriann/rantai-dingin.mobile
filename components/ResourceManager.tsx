@@ -176,6 +176,7 @@ export function ResourceManager<T extends { id: string }, P extends object>({
   if (!manager) return <Redirect href="/" />;
   return (
     <FeaturePage
+      backTo="/manage"
       title={title}
       subtitle={subtitle}
       action={<FeatureButton label="+ Tambah" onPress={() => setEditor({ item: null })} />}

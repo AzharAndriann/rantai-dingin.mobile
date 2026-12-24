@@ -1,7 +1,6 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -17,6 +16,8 @@ import { StatusBar } from 'expo-status-bar';
 import Svg, { Path } from 'react-native-svg';
 import { useAuth } from '@/lib/auth';
 import { LoginBackground } from '@/components/LoginBackground';
+import { ModalSheet } from '@/components/ModalSheet';
+import { FeatureButton } from '@/components/FeatureControls';
 
 export default function Login() {
   const { login, error: sessionError } = useAuth();
@@ -26,6 +27,7 @@ export default function Login() {
   const [focused, setFocused] = useState<'email' | 'password' | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [help, setHelp] = useState<'password' | 'register' | null>(null);
   const passwordInput = useRef<ComponentRef<typeof TextInput>>(null);
 
   const submit = async () => {
@@ -52,10 +54,11 @@ export default function Login() {
       <SafeAreaView className="flex-1">
         <KeyboardAvoidingView
           className="flex-1"
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <ScrollView
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             contentContainerClassName="flex-grow justify-center px-4 py-6"
           >
             <View className="w-full max-w-[440px] gap-6 self-center rounded-3xl border border-[#DBE5DF] bg-white px-6 py-7">
@@ -136,12 +139,7 @@ export default function Login() {
                     </Text>
                     <Pressable
                       accessibilityRole="button"
-                      onPress={() =>
-                        Alert.alert(
-                          'Lupa kata sandi?',
-                          'Hubungi admin koperasi untuk bantuan pemulihan akun.',
-                        )
-                      }
+                      onPress={() => setHelp('password')}
                       hitSlop={12}
                       className="justify-center"
                     >
@@ -211,12 +209,7 @@ export default function Login() {
                 <Text className="text-base leading-6 text-[#57605C]">Belum punya akun?</Text>
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() =>
-                    Alert.alert(
-                      'Daftar akun',
-                      'Hubungi admin koperasi untuk mendaftarkan akun SegarLaut.',
-                    )
-                  }
+                  onPress={() => setHelp('register')}
                   className="min-h-11 justify-center px-1"
                 >
                   <Text className="text-base font-semibold leading-6 text-[#1E5C4B]">Daftar</Text>
@@ -226,6 +219,17 @@ export default function Login() {
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
+      <ModalSheet visible={help !== null} onClose={() => setHelp(null)} maxWidth={440}>
+        <Text accessibilityRole="header" className="text-xl font-bold text-slate-900">
+          {help === 'password' ? 'Lupa kata sandi?' : 'Daftar akun'}
+        </Text>
+        <Text className="leading-6 text-slate-600">
+          {help === 'password'
+            ? 'Hubungi admin koperasi untuk bantuan pemulihan akun.'
+            : 'Hubungi admin koperasi untuk mendaftarkan akun SegarLaut.'}
+        </Text>
+        <FeatureButton label="Mengerti" onPress={() => setHelp(null)} />
+      </ModalSheet>
     </LinearGradient>
   );
 }
