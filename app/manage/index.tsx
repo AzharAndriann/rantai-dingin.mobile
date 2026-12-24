@@ -9,6 +9,10 @@ export default function Manage() {
     <FeaturePage title="Kelola data" subtitle="Pengaturan data koperasi untuk pengelola.">
       <FeatureButton label="Pengguna dan peran" onPress={() => router.push('/manage/users')} />
       <FeatureButton label="Ruang pendingin" onPress={() => router.push('/manage/rooms')} />
+      <FeatureButton
+        label="Jenis ikan dan parameter"
+        onPress={() => router.push('/manage/species')}
+      />
     </FeaturePage>
   );
 }
