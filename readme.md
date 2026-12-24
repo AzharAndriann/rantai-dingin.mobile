@@ -741,3 +741,32 @@ dan kolom pesan multiline tetap dibatasi tingginya.
 Pemeriksaan visual saat perangkat/browser tersedia: lebar 320/375/768/1440 px, landscape,
 keyboard di isian terakhir dan modal penolakan, email/kode batch panjang, ukuran font besar,
 serta buka detail langsung lalu kembali. Typecheck/lint tidak menggantikan pemeriksaan ini.
+
+## Validasi kondisi aplikasi dan alur utama
+
+Request Axios dan fetch menangani koneksi gagal, timeout, 401/403/404/409/429, serta respons server
+yang tidak sesuai kontrak. Respons 401 mengakhiri sesi token yang dikirim, sehingga respons lama
+tidak menghapus akun baru. Penyimpanan sesi diserialkan agar cleanup lama tidak menimpa login.
+Banner gangguan koneksi hanya memuat ulang query aktif; tidak mengulang tindakan simpan/kirim.
+Mutasi gagal saat offline tidak diantrekan untuk otomatis terkirim setelah koneksi kembali.
+
+Struktur mengikuti modul fitur: fungsi request dan `use...Module` di `api/<fitur>/index.ts`, tipe
+payload/response di `types.ts`, dan validasi kontrak di `validation.ts` pada folder fitur yang sama.
+Batch memakai `operations.ts` untuk alur upload-lalu-simpan yang dapat diuji secara terpisah.
+
+Pengujian lokal memakai adapter HTTP simulasi, tanpa kredensial atau layanan eksternal:
+
+```sh
+bun --no-env-file test tests
+bun --no-env-file run typecheck
+bun --no-env-file run lint
+```
+
+Cakupan: batch dengan/tanpa foto, perubahan metadata tanpa mengganti foto, klik ganda,
+upload gagal, simpan timeout, pergantian akun, buyer CRUD dan input invalid, akses manager/staf,
+persetujuan approve/reject, idempotensi chat, draf penawaran, usulan email, retry/cancel email,
+data kosong dan respons daftar rusak, serta request offline tanpa pengiriman ulang otomatis.
+
+Validasi ini memeriksa request/kontrak dan kebijakan klien. Pengujian APK/browser dengan backend,
+DB/storage sebenarnya, balasan AI, email yang diterima dan push FCM pada HP tetap memerlukan
+pemeriksaan integrasi nyata. Hasil pengujian simulasi bukan bukti keberhasilan layanan tersebut.
