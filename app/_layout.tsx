@@ -32,6 +32,7 @@ function SessionNavigator() {
           <Stack.Screen name="market-prices" />
           <Stack.Protected guard={session?.user.role === 'MANAGER'}>
             <Stack.Screen name="offers" />
+            <Stack.Screen name="manage" />
             <Stack.Screen name="email" />
             <Stack.Screen
               name="activity/detail/[id]"

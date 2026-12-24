@@ -24,6 +24,7 @@ import {
 } from '@/components/dashboard/DashboardPanels';
 
 const actions = [
+  { label: 'Kelola data', icon: 'settings-outline' as const, route: '/manage' },
   { label: 'Harga pasar', icon: 'stats-chart-outline' as const, route: '/market-prices' },
   { label: 'Penawaran', icon: 'pricetags-outline' as const, route: '/offers' },
   { label: 'Status email', icon: 'mail-outline' as const, route: '/email' },
