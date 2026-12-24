@@ -8,6 +8,7 @@ export default function Manage() {
   return (
     <FeaturePage title="Kelola data" subtitle="Pengaturan data koperasi untuk pengelola.">
       <FeatureButton label="Pengguna dan peran" onPress={() => router.push('/manage/users')} />
+      <FeatureButton label="Ruang pendingin" onPress={() => router.push('/manage/rooms')} />
     </FeaturePage>
   );
 }
