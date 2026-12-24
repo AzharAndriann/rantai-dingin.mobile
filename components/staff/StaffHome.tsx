@@ -1,117 +1,98 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NotificationBell } from '@/components/NotificationBell';
+import { QueryFeedback } from '@/components/QueryFeedback';
+import { RoomCard } from '@/components/RoomCard';
+import { useProfile } from '@/hooks/useApi';
+import { useStaffRooms, useStaffStock } from '@/hooks/useStaffData';
 
-type Props = {
-  nama?: string;
-  ruang?: string;
-  suhu?: number;
-  batasSuhu?: number;
-  totalStokKg?: number;
-  batchAktif?: number;
-};
-
-const GAYA_TINGGI = {
-  kartu: 'mb-3 rounded-2xl border border-orange-200 bg-[#FDF0DC] p-4',
-  judul: 'text-sm font-semibold text-orange-700',
-  suhu: 'text-4xl font-bold text-orange-700',
-  batas: 'text-xs text-orange-700',
-  ikon: 'alert-outline' as const,
-  warnaIkon: '#B45309',
-};
-
-const GAYA_AMAN = {
-  kartu: 'mb-3 rounded-2xl border border-emerald-200 bg-[#DDF5EA] p-4',
-  judul: 'text-sm font-semibold text-[#1F5C4A]',
-  suhu: 'text-4xl font-bold text-[#1F5C4A]',
-  batas: 'text-xs text-[#1F5C4A]',
-  ikon: 'check-circle-outline' as const,
-  warnaIkon: '#1F5C4A',
-};
-
-export default function StaffHome({
-  nama = 'Mas Ucup',
-  ruang = 'Ruang 2',
-  suhu = 6.0,
-  batasSuhu = 4,
-  totalStokKg = 760,
-  batchAktif = 5,
-}: Props) {
-  const tinggi = suhu > batasSuhu;
-  const gaya = tinggi ? GAYA_TINGGI : GAYA_AMAN;
-
+export default function StaffHome() {
+  const profile = useProfile();
+  const rooms = useStaffRooms();
+  const stock = useStaffStock();
   const tanggal = new Date().toLocaleDateString('id-ID', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   });
-  const suhuTeks = suhu.toLocaleString('id-ID', { minimumFractionDigits: 1 });
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: '#F0F4F3' }}>
-      <ScrollView contentContainerClassName="p-4 pb-8">
-        {/* Header */}
+      <ScrollView
+        contentContainerClassName="p-4 pb-8"
+        refreshControl={
+          <RefreshControl
+            refreshing={profile.isRefetching || rooms.isRefetching || stock.isRefetching}
+            onRefresh={() => {
+              void profile.refetch();
+              void rooms.refetch();
+              void stock.refetch();
+            }}
+          />
+        }
+      >
         <View className="mb-4 flex-row items-start justify-between">
           <View className="flex-1 pr-3">
             <Text className="text-xs text-gray-500">{tanggal}</Text>
-            <Text className="text-2xl font-bold text-[#123232]">Halo, {nama}</Text>
+            <Text className="text-2xl font-bold text-[#123232]">
+              {profile.data && !profile.isError ? 'Halo, ' + profile.data.name : 'Beranda staf'}
+            </Text>
           </View>
           <View className="flex-row items-center gap-2">
             <NotificationBell />
             <Pressable
-              onPress={() => {
-                // TODO: arahkan ke layar buat batch, mis. router.push('/batches/new')
-              }}
-              android_ripple={{ color: '#ffffff33' }}
+              onPress={() => router.push('/batch/new')}
+              accessibilityRole="button"
               className="rounded-xl bg-[#1F5C4A] px-4 py-3"
             >
               <Text className="text-xs font-semibold text-white">+ Tambah batch</Text>
             </Pressable>
           </View>
         </View>
+        {(!profile.data || profile.isError) && (
+          <QueryFeedback
+            loading={profile.isPending}
+            error={profile.error}
+            empty="Profil belum tersedia."
+            retry={profile.refetch}
+          />
+        )}
 
-        {/* Banner (ganti dengan Image setelah file gambar ada) */}
-        <View className="mb-4 h-36 overflow-hidden rounded-2xl bg-[#C9B8A6]" />
+        {rooms.data?.length && !rooms.isError ? (
+          rooms.data.map((room) => <RoomCard key={room.id} room={room} canViewHistory={false} />)
+        ) : (
+          <QueryFeedback
+            loading={rooms.isPending}
+            error={rooms.error}
+            empty="Belum ada ruang pendingin."
+            retry={rooms.refetch}
+          />
+        )}
 
-        {/* Kartu suhu */}
-        <View className={gaya.kartu}>
-          <View className="flex-row items-center justify-between">
-            <View className="flex-1 flex-row items-center gap-2">
-              <MaterialCommunityIcons name={gaya.ikon} size={16} color={gaya.warnaIkon} />
-              <Text className={gaya.judul}>
-                {tinggi ? ruang + ' perlu perhatian' : ruang + ' aman'}
+        {stock.data && !stock.isError ? (
+          <View className="flex-row gap-3">
+            <View className="flex-1 rounded-2xl border border-emerald-200 bg-[#DDF5EA] p-4">
+              <Text className="text-xs text-[#123232]">Total stok</Text>
+              <Text className="mt-3 text-2xl font-bold text-[#123232]">
+                {stock.data.totalStokKg.toLocaleString('id-ID')} kg
               </Text>
             </View>
-            {tinggi ? (
-              <View className="rounded-full bg-white px-2 py-0.5">
-                <Text className="text-[10px] text-orange-700">Suhu tinggi</Text>
-              </View>
-            ) : null}
-          </View>
-          <View className="mt-3 flex-row items-end justify-between">
-            <Text className={gaya.suhu}>{suhuTeks} °C</Text>
-            <Text className={gaya.batas}>Batas {batasSuhu} °C</Text>
-          </View>
-        </View>
-
-        {/* Stok dan batch */}
-        <View className="flex-row gap-3">
-          <View className="flex-1 rounded-2xl border border-emerald-200 bg-[#DDF5EA] p-4">
-            <View className="flex-row items-center justify-between">
-              <Text className="text-xs text-[#123232]">Total stok</Text>
-              <MaterialCommunityIcons name="archive-outline" size={16} color="#1F5C4A" />
-            </View>
-            <Text className="mt-3 text-2xl font-bold text-[#123232]">{totalStokKg} kg</Text>
-          </View>
-          <View className="flex-1 rounded-2xl border border-emerald-200 bg-[#DDF5EA] p-4">
-            <View className="flex-row items-center justify-between">
+            <View className="flex-1 rounded-2xl border border-emerald-200 bg-[#DDF5EA] p-4">
               <Text className="text-xs text-[#123232]">Batch aktif</Text>
-              <MaterialCommunityIcons name="layers-outline" size={16} color="#1F5C4A" />
+              <Text className="mt-3 text-2xl font-bold text-[#123232]">
+                {stock.data.batchAktif} batch
+              </Text>
             </View>
-            <Text className="mt-3 text-2xl font-bold text-[#123232]">{batchAktif} batch</Text>
           </View>
-        </View>
+        ) : (
+          <QueryFeedback
+            loading={stock.isPending}
+            error={stock.error}
+            empty="Informasi stok belum tersedia."
+            retry={stock.refetch}
+          />
+        )}
       </ScrollView>
     </SafeAreaView>
   );
