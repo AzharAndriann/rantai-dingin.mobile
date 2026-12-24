@@ -92,11 +92,11 @@ export function PushTestControl() {
           : messages[result.status],
       );
     } catch (failure) {
-      if (!(failure instanceof ApiRequestError) || !failure.uncertain) pending.current = null;
+      const preserveRequest =
+        failure instanceof ApiRequestError && (failure.uncertain || failure.status === 429);
+      if (!preserveRequest) pending.current = null;
       if (mounted.current) {
-        setUncertain(
-          failure instanceof ApiRequestError && failure.uncertain && pending.current !== null,
-        );
+        setUncertain(preserveRequest && pending.current !== null);
         setError(failure instanceof Error ? failure.message : 'Tes belum dapat dijadwalkan.');
       }
     } finally {
