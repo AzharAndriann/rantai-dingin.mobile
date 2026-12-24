@@ -153,10 +153,7 @@ export const useBatchModule = () => {
         void queryClient.invalidateQueries({ queryKey: ['dashboard/overview'] });
         queryClient.invalidateQueries({ queryKey: ['batch/list'] });
       },
-      onError(error: AxiosError<{ message: string }>) {
-        console.log('Failed to create batch:', error.request);
-        console.log('Failed to create batch:', error.response);
-      },
+      onError(_error: AxiosError<{ error?: string; message?: string }>) {},
     });
 
     return { mutate, isPending, error };
@@ -215,7 +212,7 @@ export const useBatchModule = () => {
         });
       },
 
-      onError: (error: AxiosError<{ message: string }>, variables: any) => {
+      onError: (error: AxiosError<{ error?: string; message?: string }>, variables: any) => {
         console.log('Failed to edit batch:', error.response);
         console.log('payload:', variables);
       },

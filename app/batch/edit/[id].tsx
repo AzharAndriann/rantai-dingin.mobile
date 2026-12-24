@@ -1,3 +1,4 @@
+import { batchPhotoFormData } from '@/lib/batch-photo-form';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -40,10 +41,7 @@ function Choices({
 }) {
   return (
     <View className="mb-5">
-        
-      <Text className="mb-2 font-semibold text-slate-700">
-        {label}
-      </Text>
+      <Text className="mb-2 font-semibold text-slate-700">{label}</Text>
 
       <View className="flex-row flex-wrap gap-2">
         {options.map((option) => (
@@ -57,18 +55,10 @@ function Choices({
             onPress={() => onChange(option.id)}
             className={cn(
               'rounded-xl border px-4 py-3',
-              value === option.id
-                ? 'border-sky-600 bg-sky-50'
-                : 'border-slate-200 bg-white',
+              value === option.id ? 'border-sky-600 bg-sky-50' : 'border-slate-200 bg-white',
             )}
           >
-            <Text
-              className={
-                value === option.id
-                  ? 'font-semibold text-sky-700'
-                  : 'text-slate-700'
-              }
-            >
+            <Text className={value === option.id ? 'font-semibold text-sky-700' : 'text-slate-700'}>
               {option.name}
             </Text>
           </Pressable>
@@ -100,29 +90,16 @@ export default function EditBatch() {
   if (!batch.data) {
     return (
       <View className="flex-1 items-center justify-center">
-        <Text className="text-slate-500">
-          Batch tidak ditemukan.
-        </Text>
+        <Text className="text-slate-500">Batch tidak ditemukan.</Text>
       </View>
     );
   }
 
-  return (
-    <EditBatchForm
-      id={id}
-      batch={batch.data}
-    />
-  );
+  return <EditBatchForm id={id} batch={batch.data} />;
 }
 
 // Edit Batch Form
-function EditBatchForm({
-  id,
-  batch,
-}: {
-  id: string;
-  batch: Batch;
-}) {
+function EditBatchForm({ id, batch }: { id: string; batch: Batch }) {
   const insets = useSafeAreaInsets();
 
   const token = useAuth((state) => state.session?.token);
@@ -130,10 +107,7 @@ function EditBatchForm({
   // API Modules
   const { useListRooms } = useRoomModule();
 
-  const {
-    useListSpecies,
-    useEditBatch,
-  } = useBatchModule();
+  const { useListSpecies, useEditBatch } = useBatchModule();
 
   // Fetch dependencies
   const rooms = useListRooms({
@@ -147,32 +121,21 @@ function EditBatchForm({
   });
 
   // Mutation
-  const {
-    mutate: editBatch,
-    isPending,
-    error,
-  } = useEditBatch();
+  const { mutate: editBatch, isPending, error } = useEditBatch();
 
   // Form state
   const [code, setCode] = useState(batch.code);
 
-  const [fisherman, setFisherman] = useState(
-    batch.fisherman_name,
-  );
+  const [fisherman, setFisherman] = useState(batch.fisherman_name);
 
-  const [weight, setWeight] = useState(
-    String(batch.weight_kg),
-  );
+  const [weight, setWeight] = useState(String(batch.weight_kg));
 
   const [roomId, setRoomId] = useState(batch.room_id);
 
-  const [speciesId, setSpeciesId] = useState(
-    batch.species_id,
-  );
+  const [speciesId, setSpeciesId] = useState(batch.species_id);
 
   // Hanya menyimpan foto baru
-  const [photo, setPhoto] =
-    useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
 
   const [picking, setPicking] = useState(false);
 
@@ -197,6 +160,11 @@ function EditBatchForm({
     weightKg <= 100_000;
 
   // Pick photo
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const photoMessage = (title: string, message: string) => {
+    if (Platform.OS === 'web') setPhotoError(title + ': ' + message);
+    else Alert.alert(title, message);
+  };
   async function pickPhoto(camera: boolean) {
     setPicking(true);
 
@@ -206,9 +174,7 @@ function EditBatchForm({
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (!permission.granted) {
-        throw new Error(
-          'Izin kamera atau galeri diperlukan untuk memilih foto.',
-        );
+        throw new Error('Izin kamera atau galeri diperlukan untuk memilih foto.');
       }
 
       const options: ImagePicker.ImagePickerOptions = {
@@ -229,38 +195,24 @@ function EditBatchForm({
 
       // Maximum 5 MB
       if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
-        Alert.alert(
-          'Foto terlalu besar',
-          'Ukuran foto maksimal 5 MB.',
-        );
+        photoMessage('Foto terlalu besar', 'Ukuran foto maksimal 5 MB.');
         return;
       }
 
       // Validate MIME type
-      const allowedTypes = [
-        'image/jpeg',
-        'image/png',
-        'image/webp',
-      ];
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
 
-      if (
-        asset.mimeType &&
-        !allowedTypes.includes(asset.mimeType)
-      ) {
-        Alert.alert(
-          'Format tidak didukung',
-          'Gunakan foto JPEG, PNG, atau WebP.',
-        );
+      if (asset.mimeType && !allowedTypes.includes(asset.mimeType)) {
+        photoMessage('Format tidak didukung', 'Gunakan foto JPEG, PNG, atau WebP.');
         return;
       }
 
       setPhoto(asset);
+      setPhotoError(null);
     } catch (error) {
-      Alert.alert(
+      photoMessage(
         'Foto tidak dapat dipilih',
-        error instanceof Error
-          ? error.message
-          : 'Coba lagi.',
+        error instanceof Error ? error.message : 'Coba lagi.',
       );
     } finally {
       setPicking(false);
@@ -269,6 +221,10 @@ function EditBatchForm({
 
   // Select photo source
   function showPhotoOptions() {
+    if (Platform.OS === 'web') {
+      void pickPhoto(false);
+      return;
+    }
     Alert.alert('Foto batch', 'Pilih sumber foto', [
       {
         text: 'Kamera',
@@ -291,13 +247,7 @@ function EditBatchForm({
 
   // Submit edit batch
   function submit() {
-    if (
-      !valid ||
-      isPending ||
-      picking ||
-      loading ||
-      dependencyError
-    ) {
+    if (!valid || isPending || picking || loading || dependencyError) {
       return;
     }
 
@@ -305,16 +255,13 @@ function EditBatchForm({
 
     // Upload hanya jika ada foto baru
     if (photo) {
-      formData = new FormData();
-
-      formData.append(
-        'file',
-        {
-          uri: photo.uri,
-          name: photo.fileName ?? `batch-${Date.now()}.jpg`,
-          type: photo.mimeType ?? 'image/jpeg',
-        } as any,
-      );
+      try {
+        formData = batchPhotoFormData(photo);
+        setPhotoError(null);
+      } catch (failure) {
+        setPhotoError(failure instanceof Error ? failure.message : 'Foto tidak dapat disiapkan.');
+        return;
+      }
     }
 
     editBatch(
@@ -337,16 +284,16 @@ function EditBatchForm({
       },
       {
         onSuccess: () => {
-          Alert.alert(
-            'Berhasil',
-            'Batch berhasil diperbarui.',
-            [
-              {
-                text: 'OK',
-                onPress: () => router.replace('/(app)/batch'),
-              },
-            ],
-          );
+          if (Platform.OS === 'web') {
+            router.replace('/batch');
+            return;
+          }
+          Alert.alert('Berhasil', 'Batch berhasil diperbarui.', [
+            {
+              text: 'OK',
+              onPress: () => router.replace('/(app)/batch'),
+            },
+          ]);
         },
       },
     );
@@ -357,7 +304,7 @@ function EditBatchForm({
       className="flex-1 bg-slate-50"
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-        <View
+      <View
         className="flex-row items-center border-b border-slate-200 bg-white px-4 pb-3"
         style={{ paddingTop: insets.top + 8 }}
       >
@@ -379,14 +326,10 @@ function EditBatchForm({
           paddingBottom: insets.bottom + 24,
         }}
       >
-        <Text className="mb-6 text-slate-500">
-          Perbarui informasi batch ikan.
-        </Text>
+        <Text className="mb-6 text-slate-500">Perbarui informasi batch ikan.</Text>
 
         {/* Kode Batch */}
-        <Text className="mb-2 font-semibold text-slate-700">
-          Kode batch
-        </Text>
+        <Text className="mb-2 font-semibold text-slate-700">Kode batch</Text>
 
         <TextInput
           accessibilityLabel="Kode batch"
@@ -400,9 +343,7 @@ function EditBatchForm({
         />
 
         {/* Nama Nelayan */}
-        <Text className="mb-2 font-semibold text-slate-700">
-          Nama nelayan
-        </Text>
+        <Text className="mb-2 font-semibold text-slate-700">Nama nelayan</Text>
 
         <TextInput
           accessibilityLabel="Nama nelayan"
@@ -415,9 +356,7 @@ function EditBatchForm({
         />
 
         {/* Berat */}
-        <Text className="mb-2 font-semibold text-slate-700">
-          Berat (kg)
-        </Text>
+        <Text className="mb-2 font-semibold text-slate-700">Berat (kg)</Text>
 
         <TextInput
           accessibilityLabel="Berat dalam kilogram"
@@ -429,9 +368,7 @@ function EditBatchForm({
           editable={!isPending}
         />
 
-        <Text className="mb-5 text-xs text-slate-500">
-          Lebih dari 0 dan maksimal 100.000 kg.
-        </Text>
+        <Text className="mb-5 text-xs text-slate-500">Lebih dari 0 dan maksimal 100.000 kg.</Text>
 
         {/* Species & Room */}
         {loading || dependencyError ? (
@@ -444,11 +381,9 @@ function EditBatchForm({
               void species.refetch();
             }}
           />
-        ) : roomOptions.length === 0 ||
-          speciesOptions.length === 0 ? (
+        ) : roomOptions.length === 0 || speciesOptions.length === 0 ? (
           <Text className="mb-5 text-red-600">
-            Ruang dan jenis ikan harus tersedia di backend
-            sebelum batch dapat diperbarui.
+            Ruang dan jenis ikan harus tersedia di backend sebelum batch dapat diperbarui.
           </Text>
         ) : (
           <>
@@ -471,13 +406,9 @@ function EditBatchForm({
         )}
 
         {/* Photo */}
-        <Text className="mb-2 font-semibold text-slate-700">
-          Foto batch
-        </Text>
+        <Text className="mb-2 font-semibold text-slate-700">Foto batch</Text>
 
-        <Text className="mb-3 text-xs text-slate-500">
-          JPEG, PNG, atau WebP, maksimal 5 MB.
-        </Text>
+        <Text className="mb-3 text-xs text-slate-500">JPEG, PNG, atau WebP, maksimal 5 MB.</Text>
 
         {/* Preview foto lama atau baru */}
         {photo ? (
@@ -499,10 +430,7 @@ function EditBatchForm({
             resizeMode="cover"
             className="mb-3 h-48 w-full rounded-2xl"
             onError={(event) => {
-              console.log(
-                'Failed to load batch photo:',
-                event.nativeEvent.error,
-              );
+              console.log('Failed to load batch photo:', event.nativeEvent.error);
             }}
           />
         ) : null}
@@ -516,11 +444,7 @@ function EditBatchForm({
             className="rounded-xl border border-slate-200 bg-white px-4 py-3 disabled:opacity-50"
           >
             <Text className="font-semibold text-sky-700">
-              {picking
-                ? 'Membuka…'
-                : batch.photo_url || photo
-                  ? 'Ganti foto'
-                  : 'Tambahkan foto'}
+              {picking ? 'Membuka…' : batch.photo_url || photo ? 'Ganti foto' : 'Tambahkan foto'}
             </Text>
           </Pressable>
 
@@ -531,20 +455,20 @@ function EditBatchForm({
               onPress={() => setPhoto(null)}
               className="px-4 py-3"
             >
-              <Text className="text-red-600">
-                Batalkan foto baru
-              </Text>
+              <Text className="text-red-600">Batalkan foto baru</Text>
             </Pressable>
           )}
         </View>
 
         {/* Error */}
+        {photoError && (
+          <Text accessibilityRole="alert" className="mb-4 text-red-600">
+            {photoError}
+          </Text>
+        )}
         {error && (
-          <Text
-            accessibilityRole="alert"
-            className="mb-4 text-red-600"
-          >
-            {error.response?.data?.message || error.message}
+          <Text accessibilityRole="alert" className="mb-4 text-red-600">
+            {error.response?.data?.error || error.response?.data?.message || error.message}
           </Text>
         )}
 
@@ -567,14 +491,10 @@ function EditBatchForm({
             <View className="flex-row items-center gap-2">
               <ActivityIndicator color="white" />
 
-              <Text className="font-semibold text-white">
-                Memperbarui batch...
-              </Text>
+              <Text className="font-semibold text-white">Memperbarui batch...</Text>
             </View>
           ) : (
-            <Text className="font-semibold text-white">
-              Simpan perubahan
-            </Text>
+            <Text className="font-semibold text-white">Simpan perubahan</Text>
           )}
         </Pressable>
       </ScrollView>

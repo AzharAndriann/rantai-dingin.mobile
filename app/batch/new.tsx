@@ -1,3 +1,4 @@
+import { batchPhotoFormData } from '@/lib/batch-photo-form';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -14,7 +15,6 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 
 import { QueryFeedback } from '@/components/QueryFeedback';
 import { cn } from '@/lib/cn';
@@ -36,9 +36,7 @@ function Choices({
 }) {
   return (
     <View className="mb-5">
-      <Text className="mb-2 font-semibold text-slate-700">
-        {label}
-      </Text>
+      <Text className="mb-2 font-semibold text-slate-700">{label}</Text>
 
       <View className="flex-row flex-wrap gap-2">
         {options.map((option) => (
@@ -52,18 +50,10 @@ function Choices({
             onPress={() => onChange(option.id)}
             className={cn(
               'rounded-xl border px-4 py-3',
-              value === option.id
-                ? 'border-sky-600 bg-sky-50'
-                : 'border-slate-200 bg-white',
+              value === option.id ? 'border-sky-600 bg-sky-50' : 'border-slate-200 bg-white',
             )}
           >
-            <Text
-              className={
-                value === option.id
-                  ? 'font-semibold text-sky-700'
-                  : 'text-slate-700'
-              }
-            >
+            <Text className={value === option.id ? 'font-semibold text-sky-700' : 'text-slate-700'}>
               {option.name}
             </Text>
           </Pressable>
@@ -79,10 +69,7 @@ export default function NewBatch() {
   // API Modules
   const { useListRooms } = useRoomModule();
 
-  const {
-    useListSpecies,
-    useCreateBatch,
-  } = useBatchModule();
+  const { useListSpecies, useCreateBatch } = useBatchModule();
 
   // Fetch data
   const rooms = useListRooms({
@@ -96,11 +83,7 @@ export default function NewBatch() {
   });
 
   // Mutation
-  const {
-    mutate: createBatch,
-    isPending,
-    error,
-  } = useCreateBatch();
+  const { mutate: createBatch, isPending, error } = useCreateBatch();
 
   // Form state
   const [code, setCode] = useState('');
@@ -109,8 +92,7 @@ export default function NewBatch() {
   const [roomId, setRoomId] = useState('');
   const [speciesId, setSpeciesId] = useState('');
 
-  const [photo, setPhoto] =
-    useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
 
   const [picking, setPicking] = useState(false);
 
@@ -136,6 +118,11 @@ export default function NewBatch() {
     weightKg <= 100_000;
 
   // Pick photo
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const photoMessage = (title: string, message: string) => {
+    if (Platform.OS === 'web') setPhotoError(title + ': ' + message);
+    else Alert.alert(title, message);
+  };
   async function pickPhoto(camera: boolean) {
     setPicking(true);
 
@@ -145,9 +132,7 @@ export default function NewBatch() {
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (!permission.granted) {
-        throw new Error(
-          'Izin kamera atau galeri diperlukan untuk memilih foto.',
-        );
+        throw new Error('Izin kamera atau galeri diperlukan untuk memilih foto.');
       }
 
       const options: ImagePicker.ImagePickerOptions = {
@@ -168,38 +153,24 @@ export default function NewBatch() {
 
       // Maximum 5 MB
       if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
-        Alert.alert(
-          'Foto terlalu besar',
-          'Ukuran foto maksimal 5 MB.',
-        );
+        photoMessage('Foto terlalu besar', 'Ukuran foto maksimal 5 MB.');
         return;
       }
 
       // Validate MIME type
-      const allowedTypes = [
-        'image/jpeg',
-        'image/png',
-        'image/webp',
-      ];
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
 
-      if (
-        asset.mimeType &&
-        !allowedTypes.includes(asset.mimeType)
-      ) {
-        Alert.alert(
-          'Format tidak didukung',
-          'Gunakan foto JPEG, PNG, atau WebP.',
-        );
+      if (asset.mimeType && !allowedTypes.includes(asset.mimeType)) {
+        photoMessage('Format tidak didukung', 'Gunakan foto JPEG, PNG, atau WebP.');
         return;
       }
 
       setPhoto(asset);
+      setPhotoError(null);
     } catch (error) {
-      Alert.alert(
+      photoMessage(
         'Foto tidak dapat dipilih',
-        error instanceof Error
-          ? error.message
-          : 'Coba lagi.',
+        error instanceof Error ? error.message : 'Coba lagi.',
       );
     } finally {
       setPicking(false);
@@ -208,6 +179,10 @@ export default function NewBatch() {
 
   // Select photo source
   function showPhotoOptions() {
+    if (Platform.OS === 'web') {
+      void pickPhoto(false);
+      return;
+    }
     Alert.alert('Foto batch', 'Pilih sumber foto', [
       {
         text: 'Kamera',
@@ -233,16 +208,14 @@ export default function NewBatch() {
     if (!valid || !photo || isPending || picking) return;
 
     // Create FormData
-    const formData = new FormData();
-
-    formData.append(
-      'file',
-      {
-        uri: photo.uri,
-        name: photo.fileName ?? `batch-${Date.now()}.jpg`,
-        type: photo.mimeType ?? 'image/jpeg',
-      } as any,
-    );
+    let formData: FormData;
+    try {
+      formData = batchPhotoFormData(photo);
+      setPhotoError(null);
+    } catch (failure) {
+      setPhotoError(failure instanceof Error ? failure.message : 'Foto tidak dapat disiapkan.');
+      return;
+    }
 
     // Create batch
     createBatch(
@@ -257,16 +230,16 @@ export default function NewBatch() {
       },
       {
         onSuccess: () => {
-          Alert.alert(
-            'Berhasil',
-            'Batch berhasil ditambahkan.',
-            [
-              {
-                text: 'OK',
-                onPress: () => router.replace('/(app)/batch'),
-              },
-            ],
-          );
+          if (Platform.OS === 'web') {
+            router.replace('/batch');
+            return;
+          }
+          Alert.alert('Berhasil', 'Batch berhasil ditambahkan.', [
+            {
+              text: 'OK',
+              onPress: () => router.replace('/(app)/batch'),
+            },
+          ]);
         },
       },
     );
@@ -285,14 +258,11 @@ export default function NewBatch() {
         }}
       >
         <Text className="mb-6 text-slate-500">
-          Catat ikan masuk untuk memantau umur simpan
-          dan prioritas penjualan.
+          Catat ikan masuk untuk memantau umur simpan dan prioritas penjualan.
         </Text>
 
         {/* Kode Batch */}
-        <Text className="mb-2 font-semibold text-slate-700">
-          Kode batch
-        </Text>
+        <Text className="mb-2 font-semibold text-slate-700">Kode batch</Text>
 
         <TextInput
           accessibilityLabel="Kode batch"
@@ -306,9 +276,7 @@ export default function NewBatch() {
         />
 
         {/* Nama Nelayan */}
-        <Text className="mb-2 font-semibold text-slate-700">
-          Nama nelayan
-        </Text>
+        <Text className="mb-2 font-semibold text-slate-700">Nama nelayan</Text>
 
         <TextInput
           accessibilityLabel="Nama nelayan"
@@ -321,9 +289,7 @@ export default function NewBatch() {
         />
 
         {/* Berat */}
-        <Text className="mb-2 font-semibold text-slate-700">
-          Berat (kg)
-        </Text>
+        <Text className="mb-2 font-semibold text-slate-700">Berat (kg)</Text>
 
         <TextInput
           accessibilityLabel="Berat dalam kilogram"
@@ -335,9 +301,7 @@ export default function NewBatch() {
           editable={!isPending}
         />
 
-        <Text className="mb-5 text-xs text-slate-500">
-          Lebih dari 0 dan maksimal 100.000 kg.
-        </Text>
+        <Text className="mb-5 text-xs text-slate-500">Lebih dari 0 dan maksimal 100.000 kg.</Text>
 
         {/* Species & Room */}
         {loading || dependencyError ? (
@@ -350,11 +314,9 @@ export default function NewBatch() {
               void species.refetch();
             }}
           />
-        ) : roomOptions.length === 0 ||
-          speciesOptions.length === 0 ? (
+        ) : roomOptions.length === 0 || speciesOptions.length === 0 ? (
           <Text className="mb-5 text-red-600">
-            Ruang dan jenis ikan harus tersedia di backend
-            sebelum batch dapat dibuat.
+            Ruang dan jenis ikan harus tersedia di backend sebelum batch dapat dibuat.
           </Text>
         ) : (
           <>
@@ -377,13 +339,9 @@ export default function NewBatch() {
         )}
 
         {/* Photo */}
-        <Text className="mb-2 font-semibold text-slate-700">
-          Foto batch
-        </Text>
+        <Text className="mb-2 font-semibold text-slate-700">Foto batch</Text>
 
-        <Text className="mb-3 text-xs text-slate-500">
-          JPEG, PNG, atau WebP, maksimal 5 MB.
-        </Text>
+        <Text className="mb-3 text-xs text-slate-500">JPEG, PNG, atau WebP, maksimal 5 MB.</Text>
 
         {photo && (
           <Image
@@ -402,11 +360,7 @@ export default function NewBatch() {
             className="rounded-xl border border-slate-200 bg-white px-4 py-3 disabled:opacity-50"
           >
             <Text className="font-semibold text-sky-700">
-              {picking
-                ? 'Membuka…'
-                : photo
-                  ? 'Ganti foto'
-                  : 'Tambahkan foto'}
+              {picking ? 'Membuka…' : photo ? 'Ganti foto' : 'Tambahkan foto'}
             </Text>
           </Pressable>
 
@@ -417,33 +371,27 @@ export default function NewBatch() {
               onPress={() => setPhoto(null)}
               className="px-4 py-3"
             >
-              <Text className="text-red-600">
-                Hapus foto
-              </Text>
+              <Text className="text-red-600">Hapus foto</Text>
             </Pressable>
           )}
         </View>
 
         {/* Error */}
+        {photoError && (
+          <Text accessibilityRole="alert" className="mb-4 text-red-600">
+            {photoError}
+          </Text>
+        )}
         {error && (
-          <Text
-            accessibilityRole="alert"
-            className="mb-4 text-red-600"
-          >
-            {error.response?.data?.message || error.message}
+          <Text accessibilityRole="alert" className="mb-4 text-red-600">
+            {error.response?.data?.error || error.response?.data?.message || error.message}
           </Text>
         )}
 
         {/* Submit */}
         <Pressable
           accessibilityRole="button"
-          disabled={
-            !valid ||
-            isPending ||
-            picking ||
-            loading ||
-            !!dependencyError
-          }
+          disabled={!valid || isPending || picking || loading || !!dependencyError}
           onPress={submit}
           className="items-center rounded-xl bg-sky-600 py-4 disabled:opacity-50"
         >
@@ -451,14 +399,10 @@ export default function NewBatch() {
             <View className="flex-row items-center gap-2">
               <ActivityIndicator color="white" />
 
-              <Text className="font-semibold text-white">
-                Menyimpan batch...
-              </Text>
+              <Text className="font-semibold text-white">Menyimpan batch...</Text>
             </View>
           ) : (
-            <Text className="font-semibold text-white">
-              Simpan batch
-            </Text>
+            <Text className="font-semibold text-white">Simpan batch</Text>
           )}
         </Pressable>
       </ScrollView>
