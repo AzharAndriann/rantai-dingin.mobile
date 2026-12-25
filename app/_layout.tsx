@@ -45,6 +45,7 @@ function SessionNavigator() {
             <Stack.Screen name="batch/detail/[id]" />
             <Stack.Screen name="batch/edit/[id]" />
             <Stack.Protected guard={session?.user.role === 'MANAGER'}>
+              <Stack.Screen name="reports" />
               <Stack.Screen name="offers" />
               <Stack.Screen name="manage" />
               <Stack.Screen name="email" />

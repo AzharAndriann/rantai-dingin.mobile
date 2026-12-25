@@ -142,7 +142,10 @@ export const useRooms = () =>
     refetchInterval: 30_000,
   });
 
-type RoomReadingPage = ApiListResponse<RoomReadings['readings'][number]> & { room: Room };
+type RoomReadingPage = ApiListResponse<RoomReadings['readings'][number]> & {
+  room: Room;
+  has_more?: boolean;
+};
 export const useRoomReadings = (id: string, enabled: boolean) =>
   useQuery({
     queryKey: ['room-readings', id],
@@ -156,16 +159,22 @@ export const useRoomReadings = (id: string, enabled: boolean) =>
         !result.room ||
         typeof result.room.name !== 'string' ||
         !Number.isFinite(result.room.max_temp_c) ||
+        (result.has_more !== undefined && typeof result.has_more !== 'boolean') ||
         result.data.some(
-          (item) => !Number.isFinite(item.temp_c) || typeof item.recorded_at !== 'string',
+          (item) =>
+            !Number.isFinite(item.temp_c) ||
+            typeof item.recorded_at !== 'string' ||
+            !Number.isFinite(Date.parse(item.recorded_at)),
         )
       )
         throw new ApiRequestError('Respons riwayat suhu tidak sesuai kontrak backend.', 502);
       return {
         room: result.room,
-        readings: result.data,
+        readings: [...result.data].sort(
+          (a, b) => Date.parse(a.recorded_at) - Date.parse(b.recorded_at),
+        ),
         total: result.meta.total,
-        has_more: result.meta.page < result.meta.total_page,
+        has_more: result.has_more ?? result.meta.page < result.meta.total_page,
       };
     },
     enabled: !!id && enabled,

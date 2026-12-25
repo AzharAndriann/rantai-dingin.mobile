@@ -34,7 +34,8 @@ export default function RoomHistory() {
         <>
           <Text className="text-2xl font-bold text-slate-900">{query.data.room.name}</Text>
           <Text className="mb-6 mt-2 text-slate-500">
-            24 jam terakhir · batas aman {query.data.room.max_temp_c}°C
+            Riwayat tersedia {'\u00b7'} batas aman {query.data.room.max_temp_c}
+            {'\u00b0C'}
           </Text>
           {query.error && (
             <Text className="mb-3 text-red-600">Pembaruan gagal: {query.error.message}</Text>
@@ -48,7 +49,7 @@ export default function RoomHistory() {
             </View>
           ) : (
             <Text className="py-10 text-center text-slate-500">
-              Belum ada pembacaan dalam 24 jam terakhir.
+              Belum ada pembacaan suhu untuk ruang ini.
             </Text>
           )}
           <Text className="mt-4 text-sm text-slate-500">
