@@ -32,7 +32,10 @@ export default function Profile() {
           />
           <FeatureButton label="Harga pasar" onPress={() => router.push('/market-prices')} />
           {profile.role === 'MANAGER' && (
-            <FeatureButton label="Kelola data koperasi" onPress={() => router.push('/manage')} />
+            <>
+              <FeatureButton label="Laporan koperasi" onPress={() => router.push('/reports')} />
+              <FeatureButton label="Kelola data koperasi" onPress={() => router.push('/manage')} />
+            </>
           )}
           <ConfirmAction
             label="Keluar dari perangkat ini"
