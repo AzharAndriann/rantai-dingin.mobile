@@ -770,3 +770,18 @@ data kosong dan respons daftar rusak, serta request offline tanpa pengiriman ula
 Validasi ini memeriksa request/kontrak dan kebijakan klien. Pengujian APK/browser dengan backend,
 DB/storage sebenarnya, balasan AI, email yang diterima dan push FCM pada HP tetap memerlukan
 pemeriksaan integrasi nyata. Hasil pengujian simulasi bukan bukti keberhasilan layanan tersebut.
+
+## Filter riwayat suhu
+
+Manajer membuka **Riwayat suhu** dari kartu ruang, lalu memilih 6 jam, 24 jam,
+atau 7 hari. Mobile dan web mengirim `from`/`to` ISO UTC ke
+`GET /api/rooms/:id/readings`; label waktu ditampilkan dalam WIB.
+Rentang ditahan saat pindah halaman (250 pembacaan per halaman, urutan paling awal),
+dengan tombol Pertama/Sebelumnya/Berikutnya/Terakhir untuk mengakses seluruh data.
+**Perbarui** atau tarik untuk memperbarui menghitung rentang baru dan kembali ke halaman pertama.
+Loading, error dengan coba lagi, dan hasil kosong ditampilkan sesuai filter aktif.
+
+Struktur mengikuti modul fitur: request dan hook pada `api/room/index.ts`, kontrak
+pada `types.ts`, serta rentang/validasi pada `history.ts`. Backend harus sudah
+mendukung parameter `from`/`to`; pembaruan ini tidak memerlukan migrasi database.
+Pengujian otomatis memakai adapter HTTP tiruan tanpa menghubungi layanan produksi.

@@ -32,6 +32,7 @@ const chatApi = await import('../api/chat');
 const offerApi = await import('../api/offer');
 const deliveryApi = await import('../api/delivery');
 const batchApi = await import('../api/batch');
+const roomApi = await import('../api/room');
 
 const buyer = {
   id: 'buyer-1',
@@ -120,6 +121,13 @@ describe('feature requests and role access', () => {
     state.session = staff;
     const actions = [
       () => buyerApi.getBuyers(),
+      () =>
+        roomApi.getRoomReadings('room-1', {
+          from: '2026-12-28T00:00:00Z',
+          to: '2026-12-29T00:00:00Z',
+          page: 1,
+          page_size: 250,
+        }),
       () => buyerApi.getBuyerDetail('buyer-1'),
       () => buyerApi.saveBuyer({ values: buyerInput }),
       () => buyerApi.deleteBuyer('buyer-1'),
@@ -289,4 +297,64 @@ test('malformed batch details and photo URLs fail as visible API errors', async 
   await expect(batchApi.getBatchDetail('batch-1')).rejects.toMatchObject({ status: 502 });
   payload = { photo_key: 'c1/photo.jpg', photo_url: 'not-a-url' };
   await expect(batchApi.getBatchPhoto('batch-1')).rejects.toMatchObject({ status: 502 });
+});
+
+test('history sends fixed ISO bounds and snake_case pagination on every page with cancellation', async () => {
+  const bounds = { from: '2026-12-28T00:00:00Z', to: '2026-12-29T00:00:00Z', page_size: 2 };
+  const signal = new AbortController().signal;
+  const requests: { params: unknown; signal: unknown; authorization: unknown; url: unknown }[] = [];
+  client.defaults.adapter = async (config) => {
+    requests.push({
+      params: config.params,
+      signal: config.signal,
+      authorization: config.headers.get('Authorization'),
+      url: config.url,
+    });
+    const page = config.params.page;
+    return {
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config,
+      data: {
+        room: { id: 'room-1', name: 'Ruang A', max_temp_c: 4 },
+        from: bounds.from,
+        to: bounds.to,
+        data: Array.from({ length: page === 1 ? 2 : 1 }, (_, index) => ({
+          id: 'reading-' + (page * 2 + index),
+          room_id: 'room-1',
+          temp_c: 3,
+          source: 'sensor',
+          recorded_at: '2026-12-28T01:00:00Z',
+          above_limit: false,
+        })),
+        meta: { total: 3, total_page: 2, page, page_size: 2 },
+      },
+    };
+  };
+  for (const page of [1, 2]) {
+    const result = await roomApi.getRoomReadings('room-1', { ...bounds, page }, signal);
+    expect(result.meta.page).toBe(page);
+  }
+  expect(requests).toEqual(
+    [1, 2].map((page) => ({
+      params: { ...bounds, page },
+      signal,
+      authorization: 'Bearer manager-token',
+      url: '/api/rooms/room-1/readings',
+    })),
+  );
+});
+
+test('expired sessions cannot load history', async () => {
+  state.session = null;
+  await expect(
+    roomApi.getRoomReadings('room-1', {
+      from: '2026-12-28T00:00:00Z',
+      to: '2026-12-29T00:00:00Z',
+      page: 1,
+      page_size: 250,
+    }),
+  ).rejects.toMatchObject({ status: 401 });
+  expect(calls).toHaveLength(0);
 });

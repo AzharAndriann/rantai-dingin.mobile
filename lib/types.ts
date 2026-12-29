@@ -75,10 +75,3 @@ export interface CreateBatchInput {
   weight_kg: number;
   photo_key?: string;
 }
-
-export interface RoomReadings {
-  room: Room;
-  readings: TemperatureReading[];
-  total: number;
-  has_more: boolean;
-}

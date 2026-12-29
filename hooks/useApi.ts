@@ -1,16 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import type {
-  AppNotification,
-  Batch,
-  CreateBatchInput,
-  Profile,
-  Room,
-  RoomReadings,
-  Species,
-} from '@/lib/types';
+import type { AppNotification, Batch, CreateBatchInput, Profile, Room, Species } from '@/lib/types';
 import { uploadBatchPhoto, type PhotoAsset } from '@/lib/photo-upload';
-import type { ApiListResponse } from '@/api/base';
 import { checkedListPage, ApiRequestError } from '@/api/request';
 import { checkedBatchPhoto } from '@/api/batch/validation';
 
@@ -139,36 +130,6 @@ export const useRooms = () =>
   useQuery({
     queryKey: ['rooms'],
     queryFn: ({ signal }) => api<Room[]>('/api/rooms', { signal }),
-    refetchInterval: 30_000,
-  });
-
-type RoomReadingPage = ApiListResponse<RoomReadings['readings'][number]> & { room: Room };
-export const useRoomReadings = (id: string, enabled: boolean) =>
-  useQuery({
-    queryKey: ['room-readings', id],
-    queryFn: async ({ signal }): Promise<RoomReadings> => {
-      const result = await api<RoomReadingPage>(
-        `/api/rooms/${encodeURIComponent(id)}/readings?page=1&page_size=2000`,
-        { signal },
-      );
-      checkedListPage(result, 1);
-      if (
-        !result.room ||
-        typeof result.room.name !== 'string' ||
-        !Number.isFinite(result.room.max_temp_c) ||
-        result.data.some(
-          (item) => !Number.isFinite(item.temp_c) || typeof item.recorded_at !== 'string',
-        )
-      )
-        throw new ApiRequestError('Respons riwayat suhu tidak sesuai kontrak backend.', 502);
-      return {
-        room: result.room,
-        readings: result.data,
-        total: result.meta.total,
-        has_more: result.meta.page < result.meta.total_page,
-      };
-    },
-    enabled: !!id && enabled,
     refetchInterval: 30_000,
   });
 
