@@ -5,6 +5,14 @@ import { Ionicons } from '@expo/vector-icons';
 
 const actions = [
   {
+    label: 'Laporan',
+    detail: 'Ringkasan harian dan periode',
+    icon: 'bar-chart-outline',
+    route: '/reports',
+    color: '#19715c',
+    background: '#e7f3ed',
+  },
+  {
     label: 'Catat suhu',
     detail: 'Pembacaan manual ruang',
     icon: 'thermometer-outline',
