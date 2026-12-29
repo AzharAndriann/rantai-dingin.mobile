@@ -66,10 +66,9 @@ export default function RoomHistory() {
       </View>
       {data ? (
         <>
-          <Text className="text-2xl font-bold text-slate-900">{query.data.room.name}</Text>
-          <Text className="mb-6 mt-2 text-slate-500">
-            Riwayat tersedia {'\u00b7'} batas aman {query.data.room.max_temp_c}
-            {'\u00b0C'}
+          <Text className="text-slate-600">
+            Batas aman {data.room.max_temp_c}°C · {data.meta.total.toLocaleString('id-ID')}{' '}
+            pembacaan dalam rentang ini
           </Text>
           {query.error && (
             <QueryFeedback loading={false} error={query.error} empty="" retry={query.refetch} />
@@ -89,7 +88,9 @@ export default function RoomHistory() {
             </View>
           ) : (
             <Text className="py-10 text-center text-slate-500">
-              Belum ada pembacaan suhu untuk ruang ini.
+              {selection.page > 1
+                ? 'Halaman ini sudah tidak berisi data. Kembali ke halaman pertama atau perbarui.'
+                : 'Belum ada pembacaan pada rentang yang dipilih.'}
             </Text>
           )}
           <View className="gap-3">
