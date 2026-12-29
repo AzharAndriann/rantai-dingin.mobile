@@ -33,6 +33,7 @@ const config: ExpoConfig = {
     'expo-splash-screen',
     'expo-status-bar',
     ['expo-notifications', { color: '#0ea5e9', defaultChannel: 'default' }],
+    './plugins/withPushChannelDiagnostics',
     [
       'expo-image-picker',
       {

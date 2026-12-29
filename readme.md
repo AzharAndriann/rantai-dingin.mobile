@@ -785,3 +785,24 @@ Struktur mengikuti modul fitur: request dan hook pada `api/room/index.ts`, kontr
 pada `types.ts`, serta rentang/validasi pada `history.ts`. Backend harus sudah
 mendukung parameter `from`/`to`; pembaruan ini tidak memerlukan migrasi database.
 Pengujian otomatis memakai adapter HTTP tiruan tanpa menghubungi layanan produksi.
+
+## Stack trace error channel push Android
+
+Plugin lokal `plugins/withPushChannelDiagnostics.js` menambahkan pencatatan exception
+pada modul channel Android. Expo SDK yang terpasang hanya meneruskan kode dan pesan
+exception ke JavaScript, sehingga peringatan aplikasi lama tidak menyertakan stack
+trace Java/Kotlin. Plugin mencetak exception lengkap dengan tag `SegarLautPush`, lalu
+meneruskan penolakan asli tanpa mengulang atau menganggap channel berhasil.
+Perubahan ini memerlukan APK baru; restart Metro saja tidak memasang kode native.
+
+Setelah APK terbaru terpasang, buka aplikasi lalu jalankan:
+
+```bash
+adb logcat -v threadtime --pid="$(adb shell pidof -s id.segarlaut.app)" > /tmp/segarlaut-log.txt
+```
+
+Tekan Tes push notifikasi sampai error muncul, lalu hentikan perekaman dengan
+Control+C. Cari tag `SegarLautPush` dan bagian `Caused by` pada file tersebut.
+Pencatatan ini membantu diagnosis; belum merupakan perbaikan bug channel maupun
+bukti bahwa notifikasi berhasil diterima HP. Pesan/stack JavaScript juga dicatat
+pada kegagalan setup, registrasi ulang, dan tombol tes tanpa menyalin objek request.

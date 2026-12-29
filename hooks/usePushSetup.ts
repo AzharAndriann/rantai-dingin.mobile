@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { DevicePushToken, EventSubscription, NotificationResponse } from 'expo-notifications';
 import { registerAndroidPushDevice, unregisterAndroidPushDevice } from '@/lib/push-device';
 import { useAuth } from '@/lib/auth';
+import { logPushFailure } from '@/lib/push-diagnostics';
 
 export function usePushSetup() {
   const session = useAuth((state) => state.session);
@@ -119,8 +120,8 @@ export function usePushSetup() {
       // from inside this listener can trigger the listener again.
       subscriptions.push(
         notifications.addPushTokenListener((native) => {
-          void registerNativeToken(native).catch(() => {
-            if (isCurrentSession()) console.warn('Pembaruan token FCM Android gagal.');
+          void registerNativeToken(native).catch((failure) => {
+            if (isCurrentSession()) logPushFailure('Pembaruan perangkat FCM gagal', failure);
           });
         }),
       );
@@ -147,18 +148,15 @@ export function usePushSetup() {
       if (!isCurrentSession()) return;
       appStateSubscription = AppState.addEventListener('change', (state) => {
         if (state === 'active')
-          void refreshRegistration(false).catch(() => {
-            if (isCurrentSession()) console.warn('Pendaftaran ulang notifikasi belum berhasil.');
+          void refreshRegistration(false).catch((failure) => {
+            if (isCurrentSession()) logPushFailure('Pendaftaran ulang notifikasi gagal', failure);
           });
       });
       await refreshRegistration(true);
     }
 
-    void setup().catch(() => {
-      if (!cancelled)
-        console.warn(
-          'Pendaftaran push Android gagal. Periksa izin notifikasi, google-services.json, dan koneksi backend.',
-        );
+    void setup().catch((failure) => {
+      if (!cancelled) logPushFailure('Persiapan push Android gagal', failure);
     });
     return () => {
       cancelled = true;

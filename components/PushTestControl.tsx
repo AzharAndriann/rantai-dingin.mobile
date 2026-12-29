@@ -6,6 +6,7 @@ import type { PushTestStatus, SchedulePushTest } from '@/api/push-test/types';
 import { ApiRequestError } from '@/api/request';
 import { preparePushTest, pushTestUnavailableReason } from '@/lib/push-test';
 import { useAuth } from '@/lib/auth';
+import { logPushFailure } from '@/lib/push-diagnostics';
 import { FeatureButton } from './FeatureControls';
 import { DetailSection, displayDateTime } from './DetailSection';
 
@@ -92,6 +93,7 @@ export function PushTestControl() {
           : messages[result.status],
       );
     } catch (failure) {
+      logPushFailure('Tes push gagal', failure);
       const preserveRequest =
         failure instanceof ApiRequestError && (failure.uncertain || failure.status === 429);
       if (!preserveRequest) pending.current = null;
