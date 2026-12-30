@@ -9,6 +9,7 @@ import type { DevicePushToken, EventSubscription, NotificationResponse } from 'e
 import { registerAndroidPushDevice, unregisterAndroidPushDevice } from '@/lib/push-device';
 import { useAuth } from '@/lib/auth';
 import { logPushFailure } from '@/lib/push-diagnostics';
+import { pushNotificationRoute } from '@/lib/push-routing';
 
 export function usePushSetup() {
   const session = useAuth((state) => state.session);
@@ -72,28 +73,10 @@ export function usePushSetup() {
       const openNotification = (response: NotificationResponse) => {
         if (!isCurrentSession()) return;
         const data = response.notification.request.content.data ?? {};
-        if (typeof data.coop_id === 'string' && data.coop_id !== activeSession.user.coop_id) {
-          void notifications.clearLastNotificationResponseAsync().catch(() => undefined);
-          return;
-        }
-        if (typeof data.user_id === 'string' && data.user_id !== activeSession.user.id) {
-          void notifications.clearLastNotificationResponseAsync().catch(() => undefined);
-          return;
-        }
-        refresh();
-        if (data.type === 'push_test') {
-          router.push('/(app)/profil');
-        } else if (
-          data.type === 'temperature_alert' &&
-          activeSession.user.role === 'MANAGER' &&
-          typeof data.room_id === 'string' &&
-          /^[a-zA-Z0-9_-]{1,128}$/.test(data.room_id)
-        ) {
-          router.push({ pathname: '/room/[id]', params: { id: data.room_id } });
-        } else if (data.type === 'temperature_alert' || activeSession.user.role === 'STAFF') {
-          router.push('/(app)');
-        } else {
-          router.push('/(app)/persetujuan');
+        const destination = pushNotificationRoute(data, activeSession.user);
+        if (destination) {
+          refresh();
+          router.push(destination);
         }
         void notifications.clearLastNotificationResponseAsync().catch(() => undefined);
       };

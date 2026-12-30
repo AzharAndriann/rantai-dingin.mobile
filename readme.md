@@ -806,3 +806,12 @@ Control+C. Cari tag `SegarLautPush` dan bagian `Caused by` pada file tersebut.
 Pencatatan ini membantu diagnosis; belum merupakan perbaikan bug channel maupun
 bukti bahwa notifikasi berhasil diterima HP. Pesan/stack JavaScript juga dicatat
 pada kegagalan setup, registrasi ulang, dan tombol tes tanpa menyalin objek request.
+
+## Pengingat catat suhu untuk staf
+
+Backend menjadwalkan pengingat pada menit 00 setiap jam WIB khusus STAFF aktif,
+selama koperasi memiliki ruang pendingin. Manager tidak menerima pengingat ini.
+Ketukan push `temperature_reminder` di APK terbaru membuka `/temperature/new`;
+payload akun/koperasi lain diabaikan. Firebase dan izin notifikasi Android tetap
+harus aktif. Pengingat dijalankan backend, sehingga tidak bergantung pada aplikasi
+terbuka. Jadwal mengikuti jam, bukan satu jam setelah login atau pencatatan terakhir.
