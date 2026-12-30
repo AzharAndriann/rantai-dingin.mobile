@@ -42,6 +42,7 @@ function SessionNavigator() {
             <Stack.Screen name="market-prices" />
             <Stack.Screen name="temperature/new" />
             <Stack.Screen name="notifications" />
+            <Stack.Screen name="settings" />
             <Stack.Screen name="batch/detail/[id]" />
             <Stack.Screen name="batch/edit/[id]" />
             <Stack.Protected guard={session?.user.role === 'MANAGER'}>

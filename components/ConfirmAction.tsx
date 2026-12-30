@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { ApiRequestError } from '@/api/request';
 import { FeatureButton } from './FeatureControls';
@@ -9,12 +9,14 @@ export function ConfirmAction({
   execute,
   disabled,
   refresh,
+  renderTrigger,
 }: {
   label: string;
   description: string;
   execute: () => Promise<unknown>;
   disabled?: boolean;
   refresh: () => Promise<{ isError: boolean }>;
+  renderTrigger?: (props: { onPress: () => void; disabled: boolean }) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -39,7 +41,11 @@ export function ConfirmAction({
   };
   return (
     <>
-      <FeatureButton label={label} disabled={disabled || busy} onPress={() => setOpen(true)} />
+      {renderTrigger ? (
+        renderTrigger({ onPress: () => setOpen(true), disabled: !!disabled || busy })
+      ) : (
+        <FeatureButton label={label} disabled={disabled || busy} onPress={() => setOpen(true)} />
+      )}
       <ModalSheet
         visible={open}
         maxWidth={520}

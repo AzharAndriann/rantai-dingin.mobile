@@ -26,7 +26,7 @@ export function PushTestControl() {
   const { useSchedule, useStatus } = usePushTestModule();
   const schedule = useSchedule();
   const [jobId, setJobId] = useState<string | null>(null);
-  const status = useStatus(jobId, usePathname() === '/profil');
+  const status = useStatus(jobId, usePathname() === '/settings/notifications');
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deadline, setDeadline] = useState<number | null>(null);

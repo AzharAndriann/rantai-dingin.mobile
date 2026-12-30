@@ -815,3 +815,13 @@ Ketukan push `temperature_reminder` di APK terbaru membuka `/temperature/new`;
 payload akun/koperasi lain diabaikan. Firebase dan izin notifikasi Android tetap
 harus aktif. Pengingat dijalankan backend, sehingga tidak bergantung pada aplikasi
 terbuka. Jadwal mengikuti jam, bukan satu jam setelah login atau pencatatan terakhir.
+
+## Pengaturan aplikasi
+
+Buka Profil → Pengaturan. Layar memakai daftar menu ringkas dengan palet hijau
+SegarLaut, ikon, pemisah baris, serta konfirmasi keluar. Pengaturan berisi akses
+Notifikasi, Ubah kata sandi, Catat suhu, dan Harga pasar; Laporan dan Kelola data
+hanya tampil untuk manager. Tombol tes push kini berada di Pengaturan → Notifikasi.
+Halaman notifikasi membaca izin Android yang sebenarnya dan membuka pengaturan
+sistem untuk mengubah izin. Status diperiksa ulang ketika kembali ke aplikasi.
+Ketukan notifikasi tes membuka halaman ini; pengingat staf tetap membuka form suhu.

@@ -9,7 +9,7 @@ import type { DevicePushToken, EventSubscription, NotificationResponse } from 'e
 import { registerAndroidPushDevice, unregisterAndroidPushDevice } from '@/lib/push-device';
 import { useAuth } from '@/lib/auth';
 import { logPushFailure } from '@/lib/push-diagnostics';
-import { pushNotificationRoute } from '@/lib/push-routing';
+import { isPushForUser, pushNotificationRoute } from '@/lib/push-routing';
 
 export function usePushSetup() {
   const session = useAuth((state) => state.session);
@@ -44,11 +44,7 @@ export function usePushSetup() {
       notifications.setNotificationHandler({
         handleNotification: async (notification) => {
           const data = notification.request.content.data ?? {};
-          const matchesCooperative =
-            typeof data.coop_id !== 'string' || data.coop_id === activeSession.user.coop_id;
-          const matchesUser =
-            typeof data.user_id !== 'string' || data.user_id === activeSession.user.id;
-          const show = isCurrentSession() && matchesCooperative && matchesUser;
+          const show = isCurrentSession() && isPushForUser(data, activeSession.user);
           return {
             shouldShowBanner: show,
             shouldShowList: show,

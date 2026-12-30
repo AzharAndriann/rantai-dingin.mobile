@@ -55,7 +55,7 @@ export default function ChangePassword() {
   return (
     <FeaturePage
       title="Ubah password"
-      backTo="/profil"
+      backTo="/settings"
       subtitle="Setelah berhasil, sesi akun akan berakhir dan Anda harus masuk kembali."
     >
       <Field
