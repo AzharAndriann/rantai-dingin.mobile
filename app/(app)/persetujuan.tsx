@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { useFocusEffect, usePathname } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useApprovalModule } from '@/api/approval';
 import {
   APPROVAL_STATUS_LABELS,
@@ -32,6 +33,7 @@ export default function Approvals() {
         data={list.data?.data ?? []}
         keyExtractor={(item) => item.id}
         contentContainerClassName="p-4 pb-8"
+        showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={list.isRefetching}
@@ -42,36 +44,51 @@ export default function Approvals() {
         }
         ListHeaderComponent={
           <View className="mb-4 gap-3">
-            <View className="flex-row flex-wrap gap-2">
-              {options.map(([value, label]) => (
-                <Pressable
-                  key={value}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: status === value }}
-                  className={
-                    'rounded-full px-3 py-2 ' + (status === value ? 'bg-sky-600' : 'bg-white')
-                  }
-                  onPress={() => {
-                    setStatus(value);
-                    setQuery((current) => ({
-                      ...current,
-                      page: 1,
-                      search: value === 'ALL' ? undefined : value,
-                    }));
-                  }}
-                >
-                  <Text
-                    className={status === value ? 'font-semibold text-white' : 'text-slate-700'}
+            <View className="rounded-3xl border border-slate-200 bg-white p-4">
+              <View className="mb-3 flex-row items-center gap-2">
+                <View className="h-9 w-9 items-center justify-center rounded-xl bg-sky-50">
+                  <Ionicons name="funnel-outline" size={18} color="#0369A1" />
+                </View>
+                <Text className="text-base font-bold text-slate-900">Status usulan</Text>
+              </View>
+              <View className="flex-row flex-wrap gap-2">
+                {options.map(([value, label]) => (
+                  <Pressable
+                    key={value}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: status === value }}
+                    className={
+                      'flex-row items-center gap-1.5 rounded-full border px-4 py-2 ' +
+                      (status === value
+                        ? 'border-sky-600 bg-sky-600'
+                        : 'border-slate-200 bg-slate-50 active:bg-slate-100')
+                    }
+                    onPress={() => {
+                      setStatus(value);
+                      setQuery((current) => ({
+                        ...current,
+                        page: 1,
+                        search: value === 'ALL' ? undefined : value,
+                      }));
+                    }}
                   >
-                    {label}
-                  </Text>
-                </Pressable>
-              ))}
+                    {status === value && <Ionicons name="checkmark" size={14} color="white" />}
+                    <Text
+                      className={status === value ? 'font-semibold text-white' : 'text-slate-700'}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
             </View>
             {list.error && list.data && (
-              <Text accessibilityRole="alert" className="text-red-600">
-                Pembaruan gagal: {list.error.message}
-              </Text>
+              <View className="flex-row items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-4">
+                <Ionicons name="alert-circle-outline" size={20} color="#DC2626" />
+                <Text accessibilityRole="alert" className="flex-1 text-sm leading-5 text-red-700">
+                  Pembaruan gagal: {list.error.message}
+                </Text>
+              </View>
             )}
           </View>
         }

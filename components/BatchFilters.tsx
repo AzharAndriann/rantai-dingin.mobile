@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
+import { Ionicons } from '@expo/vector-icons';
 import {
   BATCH_STATUS_LABELS,
   STOCK_SORT_LABELS,
@@ -55,8 +56,10 @@ export function BatchFilters({
   );
   return (
     <View className="mb-4 gap-3">
-      <TextInput
-        accessibilityLabel="Cari batch"
+      <View className="flex-row items-center rounded-2xl border border-slate-200 bg-white pl-4">
+        <Ionicons name="search" size={20} color="#94A3B8" />
+        <TextInput
+          accessibilityLabel="Cari batch"
         placeholder="Cari kode, nelayan, ikan, atau ruang"
         value={draft.search}
         onChangeText={(value) => setDraft((current) => ({ ...current, search: value }))}
@@ -65,8 +68,9 @@ export function BatchFilters({
         maxLength={120}
         autoCorrect={false}
         autoCapitalize="none"
-        className="min-h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-3 text-base text-slate-900"
-      />
+          className="min-h-12 min-w-0 flex-1 px-3 py-3 text-base text-slate-900"
+        />
+      </View>
       <Text className="text-sm font-semibold text-slate-700">Status batch</Text>
       <View className="flex-row flex-wrap gap-2">
         {(['ALL', 'IN_STORAGE', 'SOLD', 'DISCARDED'] as const).map((status) => (
@@ -76,7 +80,8 @@ export function BatchFilters({
             accessibilityState={{ selected: draft.status === status }}
             onPress={() => setDraft((current) => ({ ...current, status }))}
             className={
-              'rounded-full px-3 py-2 ' + (draft.status === status ? 'bg-sky-600' : 'bg-white')
+              'rounded-full border px-4 py-2 ' +
+              (draft.status === status ? 'border-sky-600 bg-sky-600' : 'border-slate-200 bg-white')
             }
           >
             <Text
@@ -91,15 +96,18 @@ export function BatchFilters({
         accessibilityRole="button"
         accessibilityState={{ expanded }}
         onPress={() => setExpanded((value) => !value)}
+        className="flex-row items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3"
       >
-        <Text className="py-2 font-semibold text-sky-700">
+        <Ionicons name="options-outline" size={20} color="#0369A1" />
+        <Text className="flex-1 font-semibold text-sky-700">
           {expanded
             ? 'Tutup filter ruang, ikan, dan urutan'
             : 'Filter ruang, jenis ikan, dan urutan'}
         </Text>
+        <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color="#0369A1" />
       </Pressable>
       {expanded && (
-        <View className="gap-3">
+        <View className="gap-3 rounded-2xl border border-slate-200 bg-white p-4">
           {choices('roomId', 'Ruang penyimpanan', rooms)}
           {choices('speciesId', 'Jenis ikan', species)}
           {loading && <Text className="text-sm text-slate-500">Memuat pilihan filter…</Text>}
@@ -138,13 +146,14 @@ export function BatchFilters({
         <Pressable
           accessibilityRole="button"
           onPress={apply}
-          className="min-h-12 flex-1 items-center justify-center rounded-xl bg-sky-600 px-3 py-3"
+          className="min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-sky-600 px-3 py-3 active:bg-sky-700"
         >
+          <Ionicons name="checkmark" size={18} color="white" />
           <Text className="shrink text-center font-semibold text-white">Terapkan</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          className="rounded-xl bg-slate-200 px-4 py-3"
+          className="min-h-12 items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-3 active:bg-slate-100"
           onPress={() => {
             setDraft({ ...DEFAULT_STOCK_FILTERS });
             onApply({ ...DEFAULT_STOCK_FILTERS });
